@@ -19,6 +19,7 @@ oms_add_test(
   fmi3StateValueReference.py
   fmuinfo.py
   getStatesList.py
+  fmuinfo3.py
   ignoreUnitMismatch1.py
   importFileOMS3.py
   instantiateCleanup.py
