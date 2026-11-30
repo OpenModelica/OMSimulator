@@ -1121,18 +1121,9 @@ class System:
         boundary_connections.append(connection_info)
         continue
 
-      ##TODO: connections between components on two DIFFERENT solver units
-      ## (a genuine cross-unit connection) still resolve startSolver !=
-      ## endSolver here and fall through to solver=None below, which is
-      ## silently dropped -- same underlying gap, not covered by this fix.
-      solver = None
-      if startSolver == endSolver and startSolver is not None:
-        solver = startSolver
-      elif startSolver is None and endSolver is not None:
-        solver = endSolver
-      elif endSolver is None and startSolver is not None:
-        solver = startSolver
-
+      ## a connection between two solver units is kept with the unit of its
+      ## start element; InstantiatedModel adds it after all units exist
+      solver = startSolver if startSolver is not None else endSolver
       solver_connections[solver].append(connection_info)
 
   def _resolveBoundaryConnections(self, solver_groups: defaultdict, solver_connections: defaultdict, boundary_connections: list) -> list:
