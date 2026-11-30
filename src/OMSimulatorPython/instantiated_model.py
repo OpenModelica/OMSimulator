@@ -214,7 +214,8 @@ class InstantiatedModel:
 
         if not export_name in self.mappedCrefs:
           self.mappedCrefs[export_name] = comp_path
-          self.mappedCrefs[".".join(comp["name"][:-1])] = solver_path # map parent system too for connector lookup
+          ## system connectors are flattened into the root system, not into a solver unit
+          self.mappedCrefs[".".join(comp["name"][:-1])] = f"{self.modelName}.root"
         status = Capi.setExportName(comp_path, f"{self.ssdName}.{export_name}")  # Set export name if provided
         if status != Status.ok:
           raise RuntimeError(f"Failed to set export name: {status}")
