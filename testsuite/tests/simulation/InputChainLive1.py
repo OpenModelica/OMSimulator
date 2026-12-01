@@ -44,7 +44,9 @@ model.addConnection(CRef('default', 'outer', 'inner', 'u'), CRef('default', 'out
 model.setValue(CRef('default', 'in1'), 3.0)
 
 instantiated_model = model.instantiate()
-print(instantiated_model.dumpApiCalls())
+for call in instantiated_model.dumpApiCalls().splitlines():
+  if call.startswith('oms_addConnection('):
+    print(call, flush=True)
 instantiated_model.setStopTime(1.0)
 instantiated_model.setResultFile('InputChainLive1_res.mat')
 
@@ -63,13 +65,16 @@ printValues('After Capi.setReal(model.root.in1, 5.0) and simulation:')
 
 instantiated_model.reset()
 instantiated_model.initialize()
-printValues('After reset and initialization:')
+instantiated_model.simulate()
+printValues('After reset and simulation:')
 
 instantiated_model.terminate()
 instantiated_model.delete()
 
 
 ## Result:
+## oms_addConnection("model.root.in1", "model.root.sub_Gain1.u", false)
+## oms_addConnection("model.root.in1", "model.root.outer_inner_Gain2.u", false)
 ## info:    Result file: InputChainLive1_res.mat (bufferSize=10)
 ## info: After initialization:
 ## info:    default.in1: 3.0
@@ -80,7 +85,7 @@ instantiated_model.delete()
 ## info:    default.sub.Gain1.y: 5.0
 ## info:    default.outer.inner.Gain2.y: 11.0
 ## info:    Result file: InputChainLive1_res.mat (bufferSize=10)
-## info: After reset and initialization:
+## info: After reset and simulation:
 ## info:    default.in1: 5.0
 ## info:    default.sub.Gain1.y: 5.0
 ## info:    default.outer.inner.Gain2.y: 11.0
