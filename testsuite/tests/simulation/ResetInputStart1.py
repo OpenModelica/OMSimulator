@@ -11,10 +11,10 @@ from OMSimulator import SSP, CRef, Settings, Connector, Causality, SignalType
 Settings.suppressPath = True
 
 
-# A new value of a top-level input must reach the connected FMU input
-# when the model is initialized again after a reset:
+# reset() discards a value set on a top-level input during simulation, and
+# initialize() passes a value set after reset() to the connected FMU input:
 #   in1 -> Gain.u, Gain.k = 1
-# in1 = 3 at the first initialization and 5 after the reset.
+# in1 = 3 as start value, 5 during simulation and 7 after the second reset.
 
 model = SSP()
 root = model.activeVariant.system
@@ -40,7 +40,14 @@ instantiated_model.simulate()
 instantiated_model.setValue(CRef('default', 'in1'), 5.0)
 instantiated_model.reset()
 instantiated_model.initialize()
-printValues('After reset and initialization:')
+printValues('After setValue(in1, 5), reset and initialization:')
+instantiated_model.simulate()
+printValues('After simulation:')
+
+instantiated_model.reset()
+instantiated_model.setValue(CRef('default', 'in1'), 7.0)
+instantiated_model.initialize()
+printValues('After reset, setValue(in1, 7) and initialization:')
 instantiated_model.simulate()
 printValues('After simulation:')
 
@@ -55,12 +62,21 @@ instantiated_model.delete()
 ## info:    default.Gain.u: 3.0
 ## info:    default.Gain.y: 3.0
 ## info:    Result file: ResetInputStart1_res.mat (bufferSize=10)
-## info: After reset and initialization:
-## info:    default.in1: 5.0
-## info:    default.Gain.u: 5.0
-## info:    default.Gain.y: 5.0
+## info: After setValue(in1, 5), reset and initialization:
+## info:    default.in1: 3.0
+## info:    default.Gain.u: 3.0
+## info:    default.Gain.y: 3.0
 ## info: After simulation:
-## info:    default.in1: 5.0
-## info:    default.Gain.u: 5.0
-## info:    default.Gain.y: 5.0
+## info:    default.in1: 3.0
+## info:    default.Gain.u: 3.0
+## info:    default.Gain.y: 3.0
+## info:    Result file: ResetInputStart1_res.mat (bufferSize=10)
+## info: After reset, setValue(in1, 7) and initialization:
+## info:    default.in1: 7.0
+## info:    default.Gain.u: 7.0
+## info:    default.Gain.y: 7.0
+## info: After simulation:
+## info:    default.in1: 7.0
+## info:    default.Gain.u: 7.0
+## info:    default.Gain.y: 7.0
 ## endResult

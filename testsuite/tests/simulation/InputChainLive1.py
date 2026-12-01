@@ -17,8 +17,8 @@ Settings.suppressPath = True
 # connectors must stay connected after instantiation:
 #   in1 -> sub.u -> sub.Gain1.u
 #   in1 -[2*x+1]-> outer.u -> outer.inner.u -> outer.inner.Gain2.u
-# The value of in1 is changed with the C API and kept over a reset, i.e.
-# without InstantiatedModel.setValue().
+# The value of in1 is changed with the C API, i.e. without
+# InstantiatedModel.setValue(). reset() sets it back to the start value.
 
 model = SSP()
 root = model.activeVariant.system
@@ -86,7 +86,7 @@ instantiated_model.delete()
 ## info:    default.outer.inner.Gain2.y: 11.0
 ## info:    Result file: InputChainLive1_res.mat (bufferSize=10)
 ## info: After reset and simulation:
-## info:    default.in1: 5.0
-## info:    default.sub.Gain1.y: 5.0
-## info:    default.outer.inner.Gain2.y: 11.0
+## info:    default.in1: 3.0
+## info:    default.sub.Gain1.y: 3.0
+## info:    default.outer.inner.Gain2.y: 7.0
 ## endResult
