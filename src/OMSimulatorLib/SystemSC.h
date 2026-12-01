@@ -141,6 +141,10 @@ namespace oms
     std::unique_ptr<bool[]> callEventUpdate;     //initialized with false
     std::unique_ptr<bool[]> terminateSimulation; //initialized with false
 
+    /// An FMU needs completedIntegratorStep after every integrator step, so
+    /// the integrator returns after each one.
+    bool singleSteps = false;
+
     std::vector<size_t> nStates;
     std::vector<size_t> nEventIndicators;
 

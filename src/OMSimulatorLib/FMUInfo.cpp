@@ -188,7 +188,7 @@ void oms::FMUInfo::updateFMI3Info(fmuHandle* fmu)
     this->canBeInstantiatedOnlyOncePerProcess = fmi3me_getCanBeInstantiatedOnlyOncePerProcess(fmu) > 0;
     this->canGetAndSetFMUstate = fmi3me_getCanGetAndSetFMUState(fmu) > 0;
     this->canSerializeFMUstate = fmi3me_getCanSerializeFMUState(fmu) > 0;
-    this->completedIntegratorStepNotNeeded = fmi3me_getNeedsCompletedIntegratorStep(fmu) > 0;
+    this->completedIntegratorStepNotNeeded = fmi3me_getNeedsCompletedIntegratorStep(fmu) == 0;
     this->needsExecutionTool = fmi3me_getNeedsExecutionTool(fmu) > 0;
     this->providesDirectionalDerivative = fmi3me_getProvidesDirectionalDerivative(fmu) > 0;
     // TODO handle the following FMI3 ME attributes

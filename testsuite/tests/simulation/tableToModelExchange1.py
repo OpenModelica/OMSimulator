@@ -42,8 +42,8 @@ instantiated_model.delete()
 ## Result:
 ## info:    maximum step size for 'model.root.solver': 0.001000
 ## info:    Result file: tableToModelExchange1_res.mat (bufferSize=10)
-## info:    default.hw.x: 8.781982913256808
+## info:    default.hw.x: 8.781983065486335
 ## info:    Final Statistics for 'model.root.solver':
-##          NumSteps = 2002 NumRhsEvals  = 2005 NumLinSolvSetups = 102
-##          NumNonlinSolvIters = 2004 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
+##          NumSteps = 2005 NumRhsEvals  = 2008 NumLinSolvSetups = 107
+##          NumNonlinSolvIters = 2007 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
 ## endResult

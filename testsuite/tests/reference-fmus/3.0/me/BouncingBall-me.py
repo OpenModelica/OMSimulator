@@ -41,8 +41,8 @@ else:
 ## info:    maximum step size for 'model.root': 0.001000
 ## info:    Result file: BouncingBall-me3.mat (bufferSize=10)
 ## info:    Final Statistics for 'model.root':
-##          NumSteps = 503 NumRhsEvals  = 504 NumLinSolvSetups = 27
-##          NumNonlinSolvIters = 503 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
+##          NumSteps = 506 NumRhsEvals  = 507 NumLinSolvSetups = 32
+##          NumNonlinSolvIters = 506 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
 ## signal h is equal
 ## signal v is equal
 ## endResult
