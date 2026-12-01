@@ -1129,11 +1129,33 @@ class System:
   def _resolveBoundaryConnections(self, solver_groups: defaultdict, solver_connections: defaultdict, boundary_connections: list) -> list:
     """Replaces each boundary connection that is driven by a component through
     a chain of system connectors with a direct connection from that component
-    output, e.g. sub.Gain.y -> sub.y -> out becomes sub.Gain.y -> out. Returns
-    the boundary connections that are driven by a system input; InstantiatedModel
-    resolves those by copying the value."""
+    output, e.g. sub.Gain.y -> sub.y -> out becomes sub.Gain.y -> out, and each
+    component input that is fed by a system input through such a chain with a
+    direct connection from that system input, e.g. in -> sub.u -> sub.Gain.u
+    becomes in -> sub.Gain.u. Returns the boundary connections that are driven
+    by a system input; InstantiatedModel resolves those by copying the value,
+    so that the system connectors on the way show it too."""
     def endpoint(connection, side):
       return tuple(connection[f"{side} element"] + [connection[f"{side} connector"]])
+
+    def connect(chain):
+      '''chain[0] is the last edge of the chain, chain[-1] the first one'''
+      resolved = {
+        "start element": chain[-1]["start element"],
+        "start connector": chain[-1]["start connector"],
+        "end element": chain[0]["end element"],
+        "end connector": chain[0]["end connector"]
+      }
+      if any(edge.get("suppress unit conversion", False) for edge in chain):
+        resolved["suppress unit conversion"] = True
+      transformations = [edge["linear transformation"] for edge in reversed(chain) if "linear transformation" in edge]
+      if transformations:
+        factor, offset = 1.0, 0.0
+        for transformation in transformations:
+          edge_factor = float(transformation["factor"])
+          factor, offset = edge_factor * factor, edge_factor * offset + float(transformation["offset"])
+        resolved["linear transformation"] = {"factor": factor, "offset": offset}
+      return resolved
 
     component_solver = {tuple(component["name"]): solver for solver, components in solver_groups.items() for component in components}
     driver = {}
@@ -1155,22 +1177,18 @@ class System:
         remaining.append(connection)
         continue
 
-      resolved = {
-        "start element": source["start element"],
-        "start connector": source["start connector"],
-        "end element": connection["end element"],
-        "end connector": connection["end connector"]
-      }
-      if any(edge.get("suppress unit conversion", False) for edge in chain):
-        resolved["suppress unit conversion"] = True
-      transformations = [edge["linear transformation"] for edge in reversed(chain) if "linear transformation" in edge]
-      if transformations:
-        factor, offset = 1.0, 0.0
-        for transformation in transformations:
-          edge_factor = float(transformation["factor"])
-          factor, offset = edge_factor * factor, edge_factor * offset + float(transformation["offset"])
-        resolved["linear transformation"] = {"factor": factor, "offset": offset}
-      solver_connections[solver].append(resolved)
+      solver_connections[solver].append(connect(chain))
+
+    input_driver = {endpoint(connection, "end"): connection for connection in remaining}
+    for connections in solver_connections.values():
+      for i, connection in enumerate(connections):
+        if tuple(connection["start element"]) in component_solver:
+          continue
+        chain = [connection]
+        while endpoint(chain[-1], "start") in input_driver and len(chain) <= len(remaining):
+          chain.append(input_driver[endpoint(chain[-1], "start")])
+        if len(chain) > 1:
+          connections[i] = connect(chain)
     return remaining
 
   def export(self, root):
