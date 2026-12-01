@@ -318,6 +318,8 @@ oms_status_enu_t oms::SystemWC::terminate()
 
 oms_status_enu_t oms::SystemWC::reset()
 {
+  clearInputValues();
+
   for (const auto& subsystem : getSubSystems())
     if (oms_status_ok != subsystem.second->reset())
       return oms_status_error;

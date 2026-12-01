@@ -24,6 +24,7 @@ oms_add_test(
   pwmtest.py
   QuarterCarModel.py
   realTime1.py
+  ResetInputStart1.py
   RootConnectorMultipleUnits1.py
   tableToModelExchange1.py
   tankYPipe.py

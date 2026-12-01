@@ -2415,6 +2415,11 @@ oms_status_enu_t oms::System::importFromSSD_ConnectionGeometry(const pugi::xml_n
   return oms_status_ok;
 }
 
+void oms::System::clearInputValues()
+{
+  values.clearInputValues();
+}
+
 oms_status_enu_t oms::System::enterInitialization()
 {
   time = getModel().getStartTime();

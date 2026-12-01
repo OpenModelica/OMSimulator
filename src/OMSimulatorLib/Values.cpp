@@ -739,6 +739,18 @@ oms_status_enu_t oms::Values::updateOrDeleteStartValueInReplacedComponent(Values
   return oms_status_ok;
 }
 
+void oms::Values::clearInputValues()
+{
+  booleanValues.clear();
+  realValues.clear();
+  integerValues.clear();
+  stringValues.clear();
+
+  for (auto& it : parameterResources)
+    for (auto& res : it.allresources)
+      res.second.clearInputValues();
+}
+
 oms_status_enu_t oms::Values::deleteStartValueInResources(const ComRef& cref)
 {
   oms::ComRef signal(cref);

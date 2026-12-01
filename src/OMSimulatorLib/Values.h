@@ -98,6 +98,7 @@ namespace oms
     oms_status_enu_t deleteStartValue(const ComRef& cref);
     oms_status_enu_t updateOrDeleteStartValueInReplacedComponent(Values& value, const ComRef& owner, std::vector<std::string>& warningList);
     oms_status_enu_t deleteStartValueInResources(const ComRef& cref);
+    void clearInputValues(); ///< removes the input values defined after initialization, also in the resources
 
     oms_status_enu_t deleteReferencesInSSD(const std::string& filename);
     oms_status_enu_t deleteResourcesInSSP(const std::string& filename);

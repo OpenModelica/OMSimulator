@@ -220,6 +220,8 @@ namespace oms
     System(System const& copy);            ///< not implemented
     System& operator=(System const& copy); ///< not implemented
 
+    void clearInputValues();
+
   private: // methods
     oms_status_enu_t importFromSSD_ConnectionGeometry(const pugi::xml_node& node, const ComRef& crefA, const ComRef& crefB);
     oms_status_enu_t importBusConnectorSignals(const pugi::xml_node& node);
