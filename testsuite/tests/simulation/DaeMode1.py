@@ -72,11 +72,11 @@ instantiated_model.delete()
 ## info:    system "model.root" contains a component in DAE mode (fmi-ls-dae); integrating with IDA instead of cvode
 ## info:    system "model.root": DAE Jacobian 5x5, 16 structural nonzeros, 5 colour(s) — sparse (KLU), one residual evaluation per colour instead of one per unknown
 ## info:    Result file: DaeMode1_res.mat (bufferSize=10)
-## info: A.x = 0.701445
+## info: A.x = 0.701447
 ## info: A.y = 0.061044
 ## info: A.u = 0.518313
 ## info: B.q = 0.518313
 ## info:    Final Statistics for 'model.root':
-##          NumSteps = 1010 NumResEvals  = 1014 NumLinSolvSetups = 13
-##          NumNonlinSolvIters = 1012 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
+##          NumSteps = 1056 NumResEvals  = 1060 NumLinSolvSetups = 66
+##          NumNonlinSolvIters = 1058 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
 ## endResult

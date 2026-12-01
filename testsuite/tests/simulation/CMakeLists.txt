@@ -45,6 +45,7 @@ oms_add_test(
   SimpleSimulation17.py
   SimpleSimulation18.py
   SimpleSimulation19.py
+  spatialTransport.py
   stepUntil.py
   FMI3_SimpleSimulation1.py
   FMI3_SimpleSimulation2.py

@@ -213,8 +213,8 @@ instantiated_model.delete()
 ## info:    maximum step size for 'model.root': 0.001000
 ## info:    Result file: dc_motor_res.mat (bufferSize=10)
 ## info:    Final Statistics for 'model.root':
-##          NumSteps = 10030 NumRhsEvals  = 10044 NumLinSolvSetups = 511
-##          NumNonlinSolvIters = 10043 NumNonlinSolvConvFails = 0 NumErrTestFails = 1
+##          NumSteps = 10047 NumRhsEvals  = 10063 NumLinSolvSetups = 538
+##          NumNonlinSolvIters = 10062 NumNonlinSolvConvFails = 0 NumErrTestFails = 2
 ## info:    3 warnings
 ## info:    0 errors
 ## endResult

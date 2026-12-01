@@ -1,0 +1,21 @@
+// Regenerates testsuite/resources/SpatialTransport.
+//
+// The outflow of spatialDistribution is the inflow 0.1 s earlier. The FMU keeps
+// the transport history from fmi2CompletedIntegratorStep only, so an integrator
+// step longer than 0.1 s needs history it does not have yet.
+
+loadString("
+model SpatialTransport
+  Real x(start = 0, fixed = true);
+  Real y(start = 0, fixed = true);
+  Real out0, out1;
+equation
+  der(x) = 10;
+  (out0, out1) = spatialDistribution(sin(time), 0, x, true, {0, 1}, {0, 0});
+  der(y) = out1;
+end SpatialTransport;
+"); getErrorString();
+
+buildModelFMU(SpatialTransport, version="2.0", fmuType="me", fileNamePrefix="SpatialTransport", platforms={"x86_64-linux-gnu docker run ghcr.io/openmodelica/crossbuild:v1.28.0"}); getErrorString();
+
+system("unzip -o SpatialTransport.fmu -d SpatialTransport/");

@@ -53,6 +53,7 @@ set(OM_OMS_TESTSUITE_RESOURCES_FMUS
         ${CMAKE_CURRENT_SOURCE_DIR}/replaceB
         ${CMAKE_CURRENT_SOURCE_DIR}/Resource
         ${CMAKE_CURRENT_SOURCE_DIR}/Resource3
+        ${CMAKE_CURRENT_SOURCE_DIR}/SpatialTransport
         ${CMAKE_CURRENT_SOURCE_DIR}/Stair
         ${CMAKE_CURRENT_SOURCE_DIR}/Stair3
         ${CMAKE_CURRENT_SOURCE_DIR}/str_hello_world

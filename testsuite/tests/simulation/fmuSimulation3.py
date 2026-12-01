@@ -35,6 +35,6 @@ for mode, solvers in [('cs', ['ma']), ('me', ['euler', 'cvode'])]:
 ## info:    Result file: fmuSimulation3_me_cvode_res.mat (bufferSize=10)
 ## info: me cvode: x = 0.3679
 ## info:    Final Statistics for 'Dahlquist_me_cvode.root':
-##          NumSteps = 29 NumRhsEvals  = 39 NumLinSolvSetups = 9
-##          NumNonlinSolvIters = 38 NumNonlinSolvConvFails = 0 NumErrTestFails = 1
+##          NumSteps = 41 NumRhsEvals  = 61 NumLinSolvSetups = 28
+##          NumNonlinSolvIters = 60 NumNonlinSolvConvFails = 0 NumErrTestFails = 3
 ## endResult

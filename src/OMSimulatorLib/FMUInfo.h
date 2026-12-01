@@ -58,6 +58,7 @@ namespace oms
 
     bool getCanInterpolateInputs() const {return canInterpolateInputs;}
     bool getCanGetAndSetFMUstate() const {return canGetAndSetFMUstate;}
+    bool getCompletedIntegratorStepNotNeeded() const {return completedIntegratorStepNotNeeded;}
     unsigned int getMaxOutputDerivativeOrder() const {return maxOutputDerivativeOrder;}
     bool getProvidesDirectionalDerivative() const {return providesDirectionalDerivative;}
     std::string getGenerationTool() const {return std::string(generationTool);}

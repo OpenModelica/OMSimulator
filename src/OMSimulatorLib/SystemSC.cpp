@@ -926,6 +926,14 @@ oms_status_enu_t oms::SystemSC::initialize()
   callEventUpdate = std::make_unique<bool[]>(fmus.size());
   terminateSimulation = std::make_unique<bool[]>(fmus.size());
 
+  singleSteps = false;
+  for (const Component* fmu : fmus)
+  {
+    const FMUInfo* info = fmu->getFMUInfo();
+    if (!info || !info->getCompletedIntegratorStepNotNeeded())
+      singleSteps = true;
+  }
+
   if (n_states == 0)
     logInfo("model doesn't contain any continuous state");
 
@@ -1712,7 +1720,12 @@ oms_status_enu_t oms::SystemSC::doStepCVODE()
       for (size_t i=0; i < nStates[j]; ++i, ++k)
         NV_Ith_S(solverData.cvode.y, k) = states[j][i];
 
-    flag = CVode(solverData.cvode.mem, tout, solverData.cvode.y, &time, CV_NORMAL);
+    if (singleSteps)
+    {
+      flag = CVodeSetStopTime(solverData.cvode.mem, tout);
+      if (flag < 0) return logError("SUNDIALS_ERROR: CVodeSetStopTime() failed with flag = " + std::to_string(flag));
+    }
+    flag = CVode(solverData.cvode.mem, tout, solverData.cvode.y, &time, singleSteps ? CV_ONE_STEP : CV_NORMAL);
 
     for (size_t i = 0, j=0; i < fmus.size(); ++i)
     {
@@ -1811,7 +1824,7 @@ oms_status_enu_t oms::SystemSC::doStepCVODE()
       continue;
     }
 
-    if (flag == CV_SUCCESS)
+    if (flag == CV_SUCCESS || flag == CV_TSTOP_RETURN)
     {
       logDebug("CVode completed successfully at t = " + std::to_string(time));
 
@@ -1830,6 +1843,9 @@ oms_status_enu_t oms::SystemSC::doStepCVODE()
         status = fmus[i]->getContinuousStates(states[i]);
         if (oms_status_ok != status) return status;
       }
+
+      if (time < tout)
+        continue;
 
       updateInputs(simulationGraph);
       if (isTopLevelSystem())
@@ -1910,7 +1926,12 @@ oms_status_enu_t oms::SystemSC::doStepIDA()
     }
 
     logDebug("IDA: " + std::to_string(time) + " -> " + std::to_string(tout));
-    flag = IDASolve(solverData.ida.mem, tout, &time, solverData.ida.y, solverData.ida.yp, IDA_NORMAL);
+    if (singleSteps)
+    {
+      flag = IDASetStopTime(solverData.ida.mem, tout);
+      if (flag < 0) return logError("SUNDIALS_ERROR: IDASetStopTime() failed with flag = " + std::to_string(flag));
+    }
+    flag = IDASolve(solverData.ida.mem, tout, &time, solverData.ida.y, solverData.ida.yp, singleSteps ? IDA_ONE_STEP : IDA_NORMAL);
     if (flag < 0)
       return logError("IDA failed with flag = " + std::to_string(flag) + " at time " + std::to_string(time));
 
@@ -1993,6 +2014,9 @@ oms_status_enu_t oms::SystemSC::doStepIDA()
 
       continue;
     }
+
+    if (time < tout)
+      continue;
 
     updateInputs(simulationGraph);
     if (isTopLevelSystem())
