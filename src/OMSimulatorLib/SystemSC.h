@@ -80,6 +80,8 @@ namespace oms
     oms_status_enu_t reset();
     oms_status_enu_t doStep();
     oms_status_enu_t stepUntil(double stopTime);
+    /// Between two steps, an event for the deferred inputs right away; within a step, at the start of the next one.
+    oms_status_enu_t handleDeferredInputs();
 
     oms_status_enu_t updateInputs(DirectedGraph& graph);
 
@@ -92,6 +94,8 @@ namespace oms
     oms_status_enu_t doStepEuler();
     oms_status_enu_t doStepCVODE();
     oms_status_enu_t doStepIDA();
+    /// An event at the current time for the discrete inputs that the components deferred.
+    oms_status_enu_t handleEventForDeferredInputs();
     /**
      * \brief updateInputs, with the algebraic loops IDA owns left alone.
      *
@@ -144,6 +148,8 @@ namespace oms
     /// An FMU needs completedIntegratorStep after every integrator step, so
     /// the integrator returns after each one.
     bool singleSteps = false;
+
+    bool inStep = false;
 
     std::vector<size_t> nStates;
     std::vector<size_t> nEventIndicators;

@@ -967,12 +967,16 @@ oms_status_enu_t oms::ComponentFMU3ME::initialize()
 
   fmistatus = fmi3_enterContinuousTimeMode(instance);
   if (fmi3OK != fmistatus) return logError_FMUCall("fmi3_enterContinuousTimeMode", this);
+  continuousTimeMode = true;
 
   return oms_status_ok;
 }
 
 oms_status_enu_t oms::ComponentFMU3ME::terminate()
 {
+  continuousTimeMode = false;
+  deferredInputs.clear();
+
   // an FMU that was never initialized is still Instantiated, where only fmi3FreeInstance is allowed
   if (!getModel().validState(oms_modelState_instantiated))
   {
@@ -989,6 +993,9 @@ oms_status_enu_t oms::ComponentFMU3ME::terminate()
 
 oms_status_enu_t oms::ComponentFMU3ME::reset()
 {
+  continuousTimeMode = false;
+  deferredInputs.clear();
+
   fmi3Status fmistatus = fmi3_reset(instance);
   if (fmi3OK != fmistatus)
     return logError_ResetFailed(getCref());
@@ -1633,6 +1640,9 @@ oms_status_enu_t oms::ComponentFMU3ME::setBoolean(const ComRef& cref, bool value
   }
   else
   {
+    if (continuousTimeMode && allVariables[j].isInput() && allVariables[j].isDiscrete())
+      return deferInput(cref, allVariables[j].getType(), value ? 1.0 : 0.0);
+
     fmi3ValueReference vr = allVariables[j].getValueReferenceFMI3();
     if (fmi3OK != fmi3_setBoolean(instance, &vr, 1, &value, 1))
       return oms_status_error;
@@ -1684,6 +1694,9 @@ oms_status_enu_t oms::ComponentFMU3ME::setInteger(const ComRef& cref, int value)
   }
   else
   {
+    if (continuousTimeMode && allVariables[j].isInput() && allVariables[j].isDiscrete())
+      return deferInput(cref, allVariables[j].getType(), value);
+
     fmi3ValueReference vr = allVariables[j].getValueReferenceFMI3();
     switch (allVariables[j].getNumericType())
     {
@@ -1865,6 +1878,9 @@ oms_status_enu_t oms::ComponentFMU3ME::setReal(const ComRef& cref, double value)
   }
   else
   {
+    if (continuousTimeMode && allVariables[j].isInput() && allVariables[j].isDiscrete())
+      return deferInput(cref, allVariables[j].getType(), value);
+
     fmi3ValueReference vr = allVariables[j].getValueReferenceFMI3();
     switch (allVariables[j].getNumericType())
     {
@@ -2311,6 +2327,7 @@ oms_status_enu_t oms::ComponentFMU3ME::enterEventMode()
   fmi3Status status = fmi3_enterEventMode(instance);
   if (status != fmi3OK)
     return logError_FMUCall("fmi3_enterEventMode", this);
+  continuousTimeMode = false;
   return oms_status_ok;
 }
 
@@ -2320,6 +2337,7 @@ oms_status_enu_t oms::ComponentFMU3ME::enterContinuousTimeMode()
   fmi3Status status = fmi3_enterContinuousTimeMode(instance);
   if (status != fmi3OK)
     return logError_FMUCall("fmi3_enterContinuousTimeMode", this);
+  continuousTimeMode = true;
   return oms_status_ok;
 }
 

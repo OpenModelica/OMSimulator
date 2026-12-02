@@ -85,6 +85,7 @@ namespace oms
     virtual oms_status_enu_t reset() = 0;
     virtual oms_status_enu_t doStep() = 0;
     virtual oms_status_enu_t stepUntil(double stopTime) = 0;
+    virtual oms_status_enu_t handleDeferredInputs() {return oms_status_ok;}
 
     static System* NewSystem(const ComRef& cref, oms_system_enu_t type, Model* parentModel, System* parentSystem);
 

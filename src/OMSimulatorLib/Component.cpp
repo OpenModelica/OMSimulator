@@ -170,6 +170,87 @@ template oms_status_enu_t oms::Component::startValueNotAvailable<int>(const ComR
 template oms_status_enu_t oms::Component::startValueNotAvailable<bool>(const ComRef&, bool&, bool) const;
 template oms_status_enu_t oms::Component::startValueNotAvailable<std::string>(const ComRef&, std::string&, bool) const;
 
+oms_status_enu_t oms::Component::deferInput(const ComRef& cref, oms_signal_type_enu_t type, double value)
+{
+  for (auto& input : deferredInputs)
+  {
+    if (input.cref == cref)
+    {
+      input.value = value;
+      return oms_status_ok;
+    }
+  }
+
+  double current = 0.0;
+  oms_status_enu_t status;
+  switch (type)
+  {
+    case oms_signal_type_real:
+      status = getReal(cref, current);
+      break;
+
+    case oms_signal_type_integer:
+    case oms_signal_type_enum:
+    {
+      int v = 0;
+      status = getInteger(cref, v);
+      current = v;
+      break;
+    }
+
+    case oms_signal_type_boolean:
+    {
+      bool v = false;
+      status = getBoolean(cref, v);
+      current = v ? 1.0 : 0.0;
+      break;
+    }
+
+    default:
+      return logError_InternalError;
+  }
+  if (oms_status_ok != status)
+    return status;
+
+  if (current == value)
+    return oms_status_ok;
+
+  deferredInputs.push_back({cref, type, value});
+  return parentSystem->handleDeferredInputs();
+}
+
+oms_status_enu_t oms::Component::applyDeferredInputs()
+{
+  std::vector<DeferredInput> inputs;
+  inputs.swap(deferredInputs);
+
+  for (const auto& input : inputs)
+  {
+    oms_status_enu_t status;
+    switch (input.type)
+    {
+      case oms_signal_type_real:
+        status = setReal(input.cref, input.value);
+        break;
+
+      case oms_signal_type_integer:
+      case oms_signal_type_enum:
+        status = setInteger(input.cref, static_cast<int>(input.value));
+        break;
+
+      case oms_signal_type_boolean:
+        status = setBoolean(input.cref, input.value != 0.0);
+        break;
+
+      default:
+        return logError_InternalError;
+    }
+    if (oms_status_ok != status)
+      return status;
+  }
+  return oms_status_ok;
+}
+
 oms::Connector* oms::Component::getConnector(const ComRef& cref)
 {
   for (auto &connector : connectors) {

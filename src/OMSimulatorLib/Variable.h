@@ -78,6 +78,7 @@ namespace oms
     bool isOutput() const; 
     bool isLocal() const { return isFmi2() ? (fmi2CausalityLocal == fmi2Causality_) : (fmi3CausalityLocal == fmi3Causality_);}
     bool isIndependent() const { return isFmi2() ? (fmi2CausalityIndependent == fmi2Causality_) : (fmi3CausalityIndependent == fmi3Causality_);}
+    bool isDiscrete() const { return !isTypeReal() || (isFmi2() ? (fmi2VariabilityDiscrete == fmi2Variability_) : (fmi3VariabilityDiscrete == fmi3Variability_));}
 
     bool isState() const { return is_state; }
     bool isDer() const { return is_der; }
