@@ -938,12 +938,16 @@ oms_status_enu_t oms::ComponentFMUME::initialize()
 
   fmistatus = fmi2_enterContinuousTimeMode(instance);
   if (fmi2OK != fmistatus) return logError_FMUCall("fmi2_import_enter_continuous_time_mode", this);
+  continuousTimeMode = true;
 
   return oms_status_ok;
 }
 
 oms_status_enu_t oms::ComponentFMUME::terminate()
 {
+  continuousTimeMode = false;
+  deferredInputs.clear();
+
   // an FMU that was never initialized is still Instantiated, where only fmi2FreeInstance is allowed
   if (!getModel().validState(oms_modelState_instantiated))
   {
@@ -960,6 +964,9 @@ oms_status_enu_t oms::ComponentFMUME::terminate()
 
 oms_status_enu_t oms::ComponentFMUME::reset()
 {
+  continuousTimeMode = false;
+  deferredInputs.clear();
+
   fmi2Status fmistatus = fmi2_reset(instance);
   if (fmi2OK != fmistatus)
     return logError_ResetFailed(getCref());
@@ -1512,6 +1519,9 @@ oms_status_enu_t oms::ComponentFMUME::setBoolean(const ComRef& cref, bool value)
   }
   else
   {
+    if (continuousTimeMode && allVariables[j].isInput() && allVariables[j].isDiscrete())
+      return deferInput(cref, allVariables[j].getType(), value ? 1.0 : 0.0);
+
     fmi2ValueReference vr = allVariables[j].getValueReference();
     int value_ = value ? 1 : 0;
     if (fmi2OK != fmi2_setBoolean(instance, &vr, 1, &value_))
@@ -1564,6 +1574,9 @@ oms_status_enu_t oms::ComponentFMUME::setInteger(const ComRef& cref, int value)
   }
   else
   {
+    if (continuousTimeMode && allVariables[j].isInput() && allVariables[j].isDiscrete())
+      return deferInput(cref, allVariables[j].getType(), value);
+
     fmi2ValueReference vr = allVariables[j].getValueReference();
     if (fmi2OK != fmi2_setInteger(instance, &vr, 1, &value))
       return oms_status_error;
@@ -1686,6 +1699,9 @@ oms_status_enu_t oms::ComponentFMUME::setReal(const ComRef& cref, double value)
   }
   else
   {
+    if (continuousTimeMode && allVariables[j].isInput() && allVariables[j].isDiscrete())
+      return deferInput(cref, allVariables[j].getType(), value);
+
     fmi2ValueReference vr = allVariables[j].getValueReference();
     if (fmi2OK != fmi2_setReal(instance, &vr, 1, &value))
       return oms_status_error;
@@ -1985,6 +2001,7 @@ oms_status_enu_t oms::ComponentFMUME::enterEventMode()
   fmi2Status status = fmi2_enterEventMode(instance);
   if (status != fmi2OK)
     return logError_FMUCall("fmi2_enterEventMode", this);
+  continuousTimeMode = false;
   return oms_status_ok;
 }
 
@@ -1994,6 +2011,7 @@ oms_status_enu_t oms::ComponentFMUME::enterContinuousTimeMode()
   fmi2Status status = fmi2_enterContinuousTimeMode(instance);
   if (status != fmi2OK)
     return logError_FMUCall("fmi2_enterContinuousTimeMode", this);
+  continuousTimeMode = true;
   return oms_status_ok;
 }
 

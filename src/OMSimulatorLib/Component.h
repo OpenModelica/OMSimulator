@@ -138,6 +138,9 @@ namespace oms
     virtual oms_status_enu_t enterEventMode() {return logError_NotImplemented;}
     virtual oms_status_enu_t enterContinuousTimeMode() {return logError_NotImplemented;}
 
+    bool hasDeferredInputs() const { return !deferredInputs.empty(); }
+    oms_status_enu_t applyDeferredInputs();
+
     virtual bool getNewDiscreteStatesNeeded() {return logError_NotImplemented; }
     virtual bool getTerminateSimulation() {return logError_NotImplemented; }
     virtual bool getNominalsOfContinuousStatesChanged() {return logError_NotImplemented; }
@@ -180,7 +183,20 @@ namespace oms
     template <typename T>
     oms_status_enu_t startValueNotAvailable(const ComRef& cref, T& value, bool logErrorInVirgin = true) const;
 
+    // An ME FMU accepts discrete inputs only in event mode; in continuous-time
+    // mode a changed value waits for SystemSC to handle it in an event.
+    oms_status_enu_t deferInput(const ComRef& cref, oms_signal_type_enu_t type, double value);
+
+    struct DeferredInput
+    {
+      ComRef cref;
+      oms_signal_type_enu_t type;
+      double value;
+    };
+
   protected:
+    bool continuousTimeMode = false;
+    std::vector<DeferredInput> deferredInputs;
     DirectedGraph initialUnknownsGraph;
     DirectedGraph outputsGraph;
     Element element;

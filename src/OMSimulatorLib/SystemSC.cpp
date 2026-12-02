@@ -1438,22 +1438,118 @@ oms_status_enu_t oms::SystemSC::reset()
   return oms_status_ok;
 }
 
+oms_status_enu_t oms::SystemSC::handleDeferredInputs()
+{
+  if (inStep || !getModel().validState(oms_modelState_simulation))
+    return oms_status_ok;
+
+  return handleEventForDeferredInputs();
+}
+
+oms_status_enu_t oms::SystemSC::handleEventForDeferredInputs()
+{
+  bool deferred = false;
+  for (const auto& fmu : fmus)
+    deferred = deferred || fmu->hasDeferredInputs();
+  if (!deferred)
+    return oms_status_ok;
+
+  logDebug("event for deferred discrete inputs at " + std::to_string(time));
+  oms_status_enu_t status;
+
+  for (const auto& component : getComponents())
+    component.second->setTime(time);
+
+  for (size_t i = 0; i < fmus.size(); ++i)
+  {
+    status = fmus[i]->enterEventMode();
+    if (oms_status_ok != status) return status;
+  }
+
+  for (size_t i = 0; i < fmus.size(); ++i)
+  {
+    status = fmus[i]->applyDeferredInputs();
+    if (oms_status_ok != status) return status;
+
+    status = fmus[i]->doEventIteration();
+    if (oms_status_ok != status) return status;
+  }
+
+  if (oms_solver_sc_ida == solverMethod)
+  {
+    std::vector<bool> allLoops = allLoopsOf(eventGraph);
+    status = updateInputsInternal(eventGraph, &allLoops);
+  }
+  else
+    status = updateInputs(eventGraph);
+  if (oms_status_ok != status) return status;
+
+  for (size_t i = 0; i < fmus.size(); ++i)
+  {
+    status = fmus[i]->enterContinuousTimeMode();
+    if (oms_status_ok != status) return status;
+
+    if (0 == nStates[i])
+      continue;
+
+    status = fmus[i]->getContinuousStates(states[i]);
+    if (oms_status_ok != status) return status;
+  }
+
+  int flag;
+  switch (solverMethod)
+  {
+    case oms_solver_sc_cvode:
+      for (size_t j=0, k=0; j < fmus.size(); ++j)
+        for (size_t i=0; i < nStates[j]; ++i, ++k)
+          NV_Ith_S(solverData.cvode.y, k) = states[j][i];
+
+      flag = CVodeReInit(solverData.cvode.mem, time, solverData.cvode.y);
+      if (flag < 0) return logError("SUNDIALS_ERROR: CVodeReInit() failed with flag = " + std::to_string(flag));
+      break;
+
+    case oms_solver_sc_ida:
+      status = getDaePoint(solverData.ida.y, solverData.ida.yp);
+      if (oms_status_ok != status) return status;
+
+      flag = IDAReInit(solverData.ida.mem, time, solverData.ida.y, solverData.ida.yp);
+      if (flag < 0) return logError("SUNDIALS_ERROR: IDAReInit() failed with flag = " + std::to_string(flag));
+
+      return calcConsistentInitialConditions(std::min(time + maximumStepSize, getModel().getStopTime()));
+
+    default:
+      break;
+  }
+
+  return oms_status_ok;
+}
+
 oms_status_enu_t oms::SystemSC::doStep()
 {
+  oms_status_enu_t status = handleEventForDeferredInputs();
+  if (oms_status_ok != status)
+    return status;
+
+  inStep = true;
   switch(solverMethod)
   {
     case oms_solver_sc_explicit_euler:
-      return doStepEuler();
+      status = doStepEuler();
+      break;
 
     case oms_solver_sc_cvode:
-      return doStepCVODE();
+      status = doStepCVODE();
+      break;
 
     case oms_solver_sc_ida:
-      return doStepIDA();
+      status = doStepIDA();
+      break;
 
     default:
-      return logError_InternalError;
+      status = logError_InternalError;
   }
+  inStep = false;
+  return status;
 }
 
 oms_status_enu_t oms::SystemSC::doStepEuler()
