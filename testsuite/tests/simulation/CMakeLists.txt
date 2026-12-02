@@ -47,6 +47,7 @@ oms_add_test(
   SimpleSimulation17.py
   SimpleSimulation18.py
   SimpleSimulation19.py
+  SetInputZero1.py
   spatialTransport.py
   stepUntil.py
   FMI3_SimpleSimulation1.py
@@ -58,6 +59,7 @@ oms_add_test(
   NestedSystemSimulation4.py
   NestedSystemSimulation5.py
   NestedSystemSimulation6.py
+  NestedSystemIntBool1.py
   NestedSystemSSM1.py
   NestedSystemSSV1.py
 )
