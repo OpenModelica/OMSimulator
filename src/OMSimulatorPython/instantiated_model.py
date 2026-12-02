@@ -373,9 +373,10 @@ class InstantiatedModel:
             linearTransformation = entry["linearTransformation"]
             cref = f"{systemName}.{str(target)}"
             value_path = self.validate_cref(systemName, str(target))
+            target_value = source_value
             if linearTransformation:
-              source_value = source_value * float(linearTransformation.factor) + float(linearTransformation.offset)
-            self.apply_start_value(value_path, source_value, type)
+              target_value = source_value * float(linearTransformation.factor) + float(linearTransformation.offset)
+            self.apply_start_value(value_path, target_value, type)
     else:
       for key, (source_value, type, _, _) in value.start_values.items():
         cref = f"{systemName}.{str(key)}"
