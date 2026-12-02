@@ -58,4 +58,5 @@ oms_add_test(
   NestedSystemSimulation4.py
   NestedSystemSimulation5.py
   NestedSystemSimulation6.py
+  NestedSystemSSV1.py
 )
