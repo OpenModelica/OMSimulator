@@ -41,6 +41,7 @@
 //#include "XercesValidator.h"
 #include "dcp/zip/DcpSlaveReader.hpp"
 
+#include <cmath>
 #include <iostream>
 #include <map>
 #include "miniunz.h"
@@ -436,11 +437,12 @@ oms_status_enu_t oms::Values::getRealResources(const ComRef& cref, double& value
   {
     for (auto &res: it.allresources)
     {
-      if (externalInput && oms_modelState_simulation == modelState && res.second.realValues[cref] != 0.0)
+      auto inputValue = res.second.realValues.find(cref);
+      if (externalInput && oms_modelState_simulation == modelState && inputValue != res.second.realValues.end() && !std::isnan(inputValue->second))
       {
         if (res.second.linkResources)
         {
-          value = res.second.realValues[cref];
+          value = inputValue->second;
           return oms_status_ok;
         }
       }
@@ -465,11 +467,12 @@ oms_status_enu_t oms::Values::getIntegerResources(const ComRef& cref, int& value
   {
     for (auto &res: it.allresources)
     {
-      if (externalInput && oms_modelState_simulation == modelState && res.second.integerValues[cref] != 0)
+      auto inputValue = res.second.integerValues.find(cref);
+      if (externalInput && oms_modelState_simulation == modelState && inputValue != res.second.integerValues.end())
       {
         if (res.second.linkResources)
         {
-          value = res.second.integerValues[cref];
+          value = inputValue->second;
           return oms_status_ok;
         }
       }
@@ -494,11 +497,12 @@ oms_status_enu_t oms::Values::getBooleanResources(const ComRef& cref, bool& valu
   {
     for (auto &res: it.allresources)
     {
-      if (externalInput && oms_modelState_simulation == modelState && res.second.booleanValues[cref] != false)
+      auto inputValue = res.second.booleanValues.find(cref);
+      if (externalInput && oms_modelState_simulation == modelState && inputValue != res.second.booleanValues.end())
       {
         if (res.second.linkResources)
         {
-          value = res.second.booleanValues[cref];
+          value = inputValue->second;
           return oms_status_ok;
         }
       }
@@ -523,11 +527,12 @@ oms_status_enu_t oms::Values::getStringResources(const ComRef& cref, std::string
   {
     for (auto &res: it.allresources)
     {
-      if (externalInput && oms_modelState_simulation == modelState && res.second.stringValues[cref] != "")
+      auto inputValue = res.second.stringValues.find(cref);
+      if (externalInput && oms_modelState_simulation == modelState && inputValue != res.second.stringValues.end())
       {
         if (res.second.linkResources)
         {
-          value = res.second.stringValues[cref];
+          value = inputValue->second;
           return oms_status_ok;
         }
       }

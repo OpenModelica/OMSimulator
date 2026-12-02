@@ -1829,9 +1829,10 @@ oms_status_enu_t oms::System::getBoolean(const ComRef& cref, bool& value)
       // no resources available, getBoolean from inline
       else
       {
-        if (oms_modelState_simulation == getModel().getModelState() && values.booleanValues[cref] != 0)
+        auto it = values.booleanValues.find(cref);
+        if (oms_modelState_simulation == getModel().getModelState() && it != values.booleanValues.end())
         {
-          value = values.booleanValues[cref];
+          value = it->second;
           return oms_status_ok;
         }
         if (oms_status_ok == values.getBoolean(cref, value))
@@ -1899,9 +1900,10 @@ oms_status_enu_t oms::System::getInteger(const ComRef& cref, int& value)
       // no resources available, getInteger from inline
       else
       {
-        if (oms_modelState_simulation == getModel().getModelState() && values.integerValues[cref] != 0)
+        auto it = values.integerValues.find(cref);
+        if (oms_modelState_simulation == getModel().getModelState() && it != values.integerValues.end())
         {
-          value = values.integerValues[cref];
+          value = it->second;
           return oms_status_ok;
         }
         if (oms_status_ok == values.getInteger(cref, value))
@@ -2034,9 +2036,10 @@ oms_status_enu_t oms::System::getString(const ComRef& cref, std::string& value)
       // no resources available, getString from inline
       else
       {
-        if (oms_modelState_simulation == getModel().getModelState() && values.stringValues[cref] != "")
+        auto it = values.stringValues.find(cref);
+        if (oms_modelState_simulation == getModel().getModelState() && it != values.stringValues.end())
         {
-          value = values.stringValues[cref];
+          value = it->second;
           return oms_status_ok;
         }
         if (oms_status_ok != values.getString(cref, value))
