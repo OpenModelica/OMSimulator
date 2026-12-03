@@ -73,6 +73,7 @@ instantiated_model.delete()
 ## Result:
 ## info:    FMU "A" carries a DAE formulation (fmi-ls-dae 1.0.0-alpha.1): 3 residuals over 1 states and 2 algebraic variables
 ## info:    system "model.root.cvodeSolver" contains a component in DAE mode (fmi-ls-dae); integrating with IDA instead of cvode
+## info:    system "model.root.cvodeSolver": DAE Jacobian 3x3, 6 structural nonzeros, 3 colour(s) — sparse (KLU), one residual evaluation per colour instead of one per unknown
 ## info:    Result file: CrossUnitDiscreteInput3_res.mat (bufferSize=10)
 ## info:    Parameter default.default.csFt.String_parameter will not be stored in the result file, because the signal type is not supported
 ## info:    Parameter default.default.c.String_parameter will not be stored in the result file, because the signal type is not supported
@@ -109,4 +110,7 @@ instantiated_model.delete()
 ## info:    default.c.Int32_input: -3
 ## info:    default.c.Boolean_input: False
 ## info:    default.A.x: 0.6839
+## info:    Final Statistics for 'model.root.cvodeSolver':
+##          NumSteps = 546 NumResEvals  = 548 NumLinSolvSetups = 56
+##          NumNonlinSolvIters = 546 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
 ## endResult
