@@ -234,7 +234,7 @@ class SSP:
                                    name = "parameters")
     parameters_node = ET.SubElement(ssv_node, namespace.tag("ssv", "Parameters"))
 
-    self.activeVariant.exportSSVTemplate(cref, parameters_node)
+    self.activeVariant.exportSSVTemplate(cref, parameters_node, self.resources)
 
     xml = ET.tostring(ssv_node, encoding='utf-8', xml_declaration=True, pretty_print=True).decode('utf-8')
 

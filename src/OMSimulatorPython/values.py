@@ -104,7 +104,11 @@ class Values:
 
   def add_parameter(self, parameters_node, key, prefix = None):
     """Adds the XML parameter for the start value of key."""
-    (value, type, unit, description) = self.start_values[key]
+    self.write_start_value(parameters_node, key, self.start_values[key], prefix)
+
+  def write_start_value(self, parameters_node, key, start_value, prefix = None):
+    """Adds the XML parameter for a (value, type, unit, description) tuple."""
+    (value, type, unit, description) = start_value
     if type:
       type_tag = type.name
     else:
