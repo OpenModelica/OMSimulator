@@ -11,6 +11,7 @@ oms_add_test(
   enumTest1.py
   exportSSMTemplate1.py
   exportSSMTemplate2.py
+  exportSSMTemplateNested1.py
   exportSSVTemplate1.py
   exportSSVTemplate2.py
   exportSSVTemplate3.py

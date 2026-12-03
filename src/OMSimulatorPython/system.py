@@ -675,10 +675,11 @@ class System:
     """Exports all connectors in ssp to an XML node."""
     self.parameterMapping.exportSSMTemplate(node, self.connectors, prefix)
     for key, element in self.elements.items():
+      path = f"{prefix}.{key}" if prefix else str(key)
       if isinstance(element, System):
-        element.exportSSMTemplateHelper(node, key)
+        element.exportSSMTemplateHelper(node, path)
       elif isinstance(element, Component):
-        element.exportSSMTemplate(node, key)
+        element.exportSSMTemplate(node, path)
       else:
         # Handle other types of elements if needed
         logger.error(f"Unknown element type '{type(element)}' for element '{key}'. Skipping export.")
@@ -687,7 +688,7 @@ class System:
   def exportSSMTemplate(self, cref: CRef, node):
     ## top level system
     if cref is None:
-      self.parameterMapping.exportSSMTemplate(node, self.connectors)
+      self.exportSSMTemplateHelper(node)
       return
 
     first = cref.first()
