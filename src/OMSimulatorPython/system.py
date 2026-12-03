@@ -596,31 +596,78 @@ class System:
     else:
       logger.error(f"Unsupported resource type '{Path(resource).suffix}' for deletion in system '{self.name}'")
 
-  def exportSSVTemplateHelper(self, node, prefix = None):
-    """Exports all parameters in ssp to an XML node."""
-    self.value.add_parameters(node, prefix)
+  def startValues(self, resources: dict, prefix: str = "", values: dict | None = None) -> dict:
+    """Returns the start values that InstantiatedModel sets, in the same order,
+    keyed by their path from this system."""
+    if values is None:
+      values = {}
+    self._addElementStartValues(values, prefix, self, resources)
     for key, element in self.elements.items():
-      if isinstance(element, System):
-        element.exportSSVTemplateHelper(node, key)
-      elif isinstance(element, Component):
-        element.exportSSVTemplate(node, key)
-      else:
-        # Handle other types of elements if needed
-        logger.error(f"Unknown element type '{type(element)}' for element '{key}'. Skipping export.")
+      match element:
+        case System():
+          element.startValues(resources, f"{prefix}{key}.", values)
+        case Component():
+          self._addElementStartValues(values, f"{prefix}{key}.", element, resources)
+    return values
 
-  def exportSSVTemplate(self, cref: CRef, node):
-    ## top level system
+  def _addElementStartValues(self, values: dict, prefix: str, element, resources: dict):
+    self._addStartValues(values, prefix, element.value, element.parameterMapping)
+    for resource in element.parameterResources:
+      for ssv, ssm in resource.items():
+        if ssv not in resources:
+          raise KeyError(f"Missing required resource: '{ssv}'")
+        self._addStartValues(values, prefix, resources[ssv].value, resources.get(ssm))
+
+  def _addStartValues(self, values: dict, prefix: str, value: Values, ssm: SSM | None):
+    ## with a parameter mapping, only the mapped values are set
+    if ssm and (ssm.filename or ssm.mappingEntry):
+      for source, targets in ssm.mappingEntry.items():
+        if CRef(source) not in value.start_values:
+          continue
+        (source_value, type, unit, description) = value.start_values[CRef(source)]
+        for entry in targets:
+          target_value = source_value
+          linearTransformation = entry["linearTransformation"]
+          if linearTransformation:
+            target_value = source_value * float(linearTransformation.factor) + float(linearTransformation.offset)
+          values[f"{prefix}{entry['target']}"] = (target_value, type, unit, description)
+    else:
+      for key, start_value in value.start_values.items():
+        values[f"{prefix}{key}"] = start_value
+
+  def exportSSVTemplateHelper(self, node, values: dict, path: str = "", base: str = ""):
+    """Exports the start values of this system and its elements to an XML
+    node. path is the path of this system, and the names are written
+    relative to base."""
+    own = f"{path}." if path else ""
+    children = {str(key) for key in self.elements}
+    for name, start_value in values.items():
+      if name.startswith(own) and name[len(own):].split(".")[0] not in children:
+        self.value.write_start_value(node, name[len(base):], start_value)
+    for key, element in self.elements.items():
+      match element:
+        case System():
+          element.exportSSVTemplateHelper(node, values, f"{own}{key}", base)
+        case Component():
+          element.exportSSVTemplate(node, values, f"{own}{key}", base)
+        case ComponentTable():
+          pass
+        case _:
+          logger.error(f"Unknown element type '{type(element)}' for element '{key}'. Skipping export.")
+
+  def exportSSVTemplate(self, cref: CRef, node, values: dict, path: str = ""):
     if cref is None:
-      self.value.add_parameters(node)
+      self.exportSSVTemplateHelper(node, values, path, f"{path}." if path else "")
       return
 
     first = cref.first()
+    child = f"{path}.{first}" if path else str(first)
 
     match self.elements.get(first):
       case System():
-        self.elements[first].exportSSVTemplate(cref.pop_first(), node)
+        self.elements[first].exportSSVTemplate(cref.pop_first(), node, values, child)
       case Component():
-        self.elements[first].exportSSVTemplate(node)
+        self.elements[first].exportSSVTemplate(node, values, child, f"{child}.")
       case _:
         raise ValueError(f"Element '{first}' in system '{self.name}' is neither a System nor a Component")
 

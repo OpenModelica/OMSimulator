@@ -14,6 +14,7 @@ oms_add_test(
   exportSSVTemplate1.py
   exportSSVTemplate2.py
   exportSSVTemplate3.py
+  exportSSVTemplateNested1.py
   fmuinfo.py
   getStatesList.py
   ignoreUnitMismatch1.py

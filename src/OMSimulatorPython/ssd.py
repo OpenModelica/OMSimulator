@@ -179,13 +179,9 @@ class SSD:
     subcref = self._validateCref(cref)
     self.system.addMetaDataReference(subcref, resource, kind, type)
 
-  def exportSSVTemplate(self, cref: CRef, node):
+  def exportSSVTemplate(self, cref: CRef, node, resources: dict):
     subcref = self._validateCref(cref)
-
-    if subcref is None:
-      return self.system.exportSSVTemplateHelper(node)
-
-    self.system.exportSSVTemplate(subcref, node)
+    self.system.exportSSVTemplate(subcref, node, self.system.startValues(resources))
 
   def exportSSMTemplate(self, cref: CRef, node):
     subcref = self._validateCref(cref)
