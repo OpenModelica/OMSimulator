@@ -2,6 +2,8 @@ oms_add_test(
   AlgLoopDiscrete1.py
   CrossUnitConnection1.py
   CrossUnitDiscreteInput1.py
+  CrossUnitDiscreteInput2.py
+  CrossUnitDiscreteInput3.py
   clockedStepBoundary.py
   DaeMode1.py
   DaeMode2.py
