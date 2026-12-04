@@ -29,6 +29,7 @@ oms_add_test(
   realTime1.py
   RootSystemSSV1.py
   ResetInputStart1.py
+  resultFileShortStopTime.py
   RootConnectorMultipleUnits1.py
   tableToModelExchange1.py
   tankYPipe.py
