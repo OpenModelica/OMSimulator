@@ -80,6 +80,7 @@ namespace oms
 
     bool create(const std::string& filename, double startTime, double stopTime);
     void close();
+    void flush();
 
     void updateSignal(unsigned int id, SignalValue_t value);
     void emit(double time);

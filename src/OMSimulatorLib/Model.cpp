@@ -1280,6 +1280,7 @@ oms_status_enu_t oms::Model::initialize()
 
     // dump results
     emit(startTime, true);
+    resultFile->flush();
   }
   else
     logInfo("No result file will be created");
@@ -1368,6 +1369,8 @@ oms_status_enu_t oms::Model::simulate()
   // data point if the solver already emitted it
   if (stopTime > lastEmit)
     emit(stopTime, true);
+  if (resultFile)
+    resultFile->flush();
   clock.toc();
   return status;
 }
@@ -1415,6 +1418,8 @@ oms_status_enu_t oms::Model::stepUntil(double stopTime)
   // data point if the solver already emitted it
   if (stopTime > lastEmit)
     emit(stopTime, true);
+  if (resultFile)
+    resultFile->flush();
   clock.toc();
   return status;
 }

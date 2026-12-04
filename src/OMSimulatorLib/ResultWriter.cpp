@@ -172,3 +172,12 @@ void oms::ResultWriter::emit(double time)
     nEmits = 0;
   }
 }
+
+void oms::ResultWriter::flush()
+{
+  if (!data_2)
+    return;
+
+  writeFile();
+  nEmits = 0;
+}
