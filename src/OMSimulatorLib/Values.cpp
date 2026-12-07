@@ -1854,8 +1854,8 @@ oms_status_enu_t oms::Values::parseModelDescriptionFmi3(const filesystem::path& 
             modelStructureDerivativesDependencyExist[index] = false;
           }
         }
-        // InitialUnknown
-        if (std::string(it_->name()) == "InitialUnknown")
+        // IntialUnknowns
+        if (std::string(it_->name()) == "InitialUnknowns")
         {
           int index = it_->attribute("valueReference").as_int();
           pugi::xml_attribute dependencynode = it_->attribute("dependencies");
@@ -1870,7 +1870,7 @@ oms_status_enu_t oms::Values::parseModelDescriptionFmi3(const filesystem::path& 
           else
           {
             modelStructureInitialUnknowns[index] = {};
-            modelStructureInitialUnknownsDependencyExist[index] = false;
+            modelStructureDerivativesDependencyExist[index] = false;
           }
         }
         //TODO handle other FMI3 types

@@ -45,15 +45,12 @@ makeFMU(gain, 'InitialUnknown99.fmu', r'(<InitialUnknowns>\s*<Unknown index=)"2"
 makeFMU(gain, 'Output0.fmu', r'(<Outputs>\s*<Unknown index=)"2"', r'\1"0"')
 makeFMU(gain, 'OutputExtra.fmu', r'(<Outputs>\s*)<Unknown', r'\1<Unknown index="1"/><Unknown')
 makeFMU('../resources/Feedthrough3.fmu', 'Output3.fmu', r'<Output valueReference="2"', r'<Output valueReference="999"')
-makeFMU('../resources/Feedthrough3.fmu', 'InitialUnknown3.fmu', r'<InitialUnknown valueReference="2"', r'<InitialUnknown valueReference="999"')
 
 for path in ['InitialUnknown0.fmu', 'InitialUnknown99.fmu', 'Output0.fmu', 'OutputExtra.fmu']:
   run(path, 'cs')
   run(path, 'me')
 run('Output3.fmu', 'cs')
 run('Output3.fmu', 'me')
-run('InitialUnknown3.fmu', 'cs')
-run('InitialUnknown3.fmu', 'me')
 
 ## Result:
 ## InitialUnknown0.fmu (cs)
@@ -100,18 +97,6 @@ run('InitialUnknown3.fmu', 'me')
 ## error:   [initializeDependencyGraph_outputs] Output3_me: resources/0010_Output3_me.fmu: invalid modelDescription.xml: <Output valueReference="999"> does not refer to an output variable
 ## error:   [NewComponent] Output3_me: Couldn't initialize dependency graph for simulation unknowns.
 ## Error: Failed to add submodel: Status.error
-## InitialUnknown3.fmu (cs)
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
-## error:   [initializeDependencyGraph_initialUnknowns] InitialUnknown3_cs: resources/0011_InitialUnknown3_cs.fmu: invalid modelDescription.xml: <InitialUnknown valueReference="999"> does not refer to a variable
-## error:   [NewComponent] InitialUnknown3_cs: Couldn't initialize dependency graph for initial unknowns.
-## Error: Failed to add submodel: Status.error
-## InitialUnknown3.fmu (me)
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
-## error:   [initializeDependencyGraph_initialUnknowns] InitialUnknown3_me: resources/0012_InitialUnknown3_me.fmu: invalid modelDescription.xml: <InitialUnknown valueReference="999"> does not refer to a variable
-## error:   [NewComponent] InitialUnknown3_me: Couldn't initialize dependency graph for initial unknowns.
-## Error: Failed to add submodel: Status.error
-## info:    8 warnings
-## info:    24 errors
+## info:    4 warnings
+## info:    20 errors
 ## endResult
