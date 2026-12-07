@@ -344,7 +344,7 @@ class FMU:
         declaredType = type_element.get('declaredType')
 
         if derivative_index > 0 and variability == 'continuous':
-          state_indices.append(derivative_index)
+          state_indices.append((name, derivative_index))
 
       # Create and store the variable
       variable = Variable(name, description, value_reference, causality, variability, initial, var_type, unit, start, declaredType)
@@ -363,7 +363,11 @@ class FMU:
 
       self._variables.append(variable)
 
-    self._states = [self._variables[index - 1] for index in state_indices]
+    self._states = []
+    for name, index in state_indices:
+      if index > len(self._variables):
+        raise ValueError(f'invalid modelDescription.xml in {self._fmu_path.name}: {name} has derivative="{index}", which is not the index of a variable')
+      self._states.append(self._variables[index - 1])
 
     # Raise an error if ModelVariables section is missing
     if not scalar_variables:
@@ -392,7 +396,7 @@ class FMU:
         unit = element.get("unit")
 
         if derivative is not None and variability == 'continuous':
-          state_value_references.append(int(derivative))
+          state_value_references.append((name, int(derivative)))
 
         # Handle nested <Start> element for String/Binary/Enumeration types
         if start is None:
@@ -420,7 +424,11 @@ class FMU:
         self._variables.append(variable)
 
     variables_by_value_reference = {variable.valueReference: variable for variable in self._variables}
-    self._states = [variables_by_value_reference[vr] for vr in state_value_references]
+    self._states = []
+    for name, vr in state_value_references:
+      if vr not in variables_by_value_reference:
+        raise ValueError(f'invalid modelDescription.xml in {self._fmu_path.name}: {name} has derivative="{vr}", which is not the value reference of a variable')
+      self._states.append(variables_by_value_reference[vr])
 
     # Raise an error if ModelVariables section is missing
     if not model_variables:
