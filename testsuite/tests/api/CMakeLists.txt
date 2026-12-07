@@ -22,6 +22,7 @@ oms_add_test(
   ignoreUnitMismatch1.py
   importFileOMS3.py
   invalidSSD.py
+  invalidDerivative.py
   invalidSSV.py
   listSSVReference1.py
   LOC.py
