@@ -368,11 +368,21 @@ oms_status_enu_t oms::ComponentDCP::initializeDependencyGraph_outputs()
     //   return oms_status_ok;
     // }
 
+    // value references, not indices, as in parseSlaveDescription
+    auto byValueReference = [this](valueReference_t vr) -> const Variable* {
+        for (const auto& v : allVariables)
+            if (v.getValueReferenceDCP() == vr)
+                return &v;
+        return nullptr;
+    };
+
     // get the output dependencies
-    int i = 0;
     for (const auto &it : values.modelStructureOutputs)
     {
-        Variable& output = allVariables[outputs[i]];
+        const Variable* outputVar = byValueReference(it.first);
+        if (!outputVar || !outputVar->isOutput())
+            return logError(std::string(getCref()) + ": " + getPath() + ": invalid dcpSlaveDescription.xml: value reference " + std::to_string(it.first) + " does not refer to an output variable");
+        const Variable& output = *outputVar;
         // no dependencies
         if (it.second.empty() && values.modelStructureOutputDependencyExist[it.first])
         {
@@ -387,18 +397,18 @@ oms_status_enu_t oms::ComponentDCP::initializeDependencyGraph_outputs()
         }
         else
         {
-            for (const auto &index : it.second)
+            for (const auto &vr : it.second)
             {
-                if (index < 1 || index > allVariables.size())
+                const Variable* dependency = byValueReference(vr);
+                if (!dependency)
                 {
-                    logWarning("Output " + std::string(output) + " has bad dependency on variable with index " + std::to_string(index) + " which couldn't be resolved");
-                    return logError(std::string(getCref()) + ": erroneous dependencies detected in modelDescription.xml");
+                    logWarning("Output " + std::string(output) + " has a dependency on value reference " + std::to_string(vr) + " which couldn't be resolved");
+                    return logError(std::string(getCref()) + ": erroneous dependencies detected in dcpSlaveDescription.xml");
                 }
-                logDebug(std::string(getCref()) + ": " + getPath() + " output " + std::string(output) + " depends on " + std::string(allVariables[index - 1]));
-                outputsGraph.addEdge(allVariables[index - 1].makeConnector(this->getFullCref()), output.makeConnector(this->getFullCref()));
+                logDebug(std::string(getCref()) + ": " + getPath() + " output " + std::string(output) + " depends on " + std::string(*dependency));
+                outputsGraph.addEdge(dependency->makeConnector(this->getFullCref()), output.makeConnector(this->getFullCref()));
             }
         }
-        i = i + 1;
     }
 
     return oms_status_ok;
