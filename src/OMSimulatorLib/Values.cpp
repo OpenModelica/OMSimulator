@@ -1783,6 +1783,8 @@ oms_status_enu_t oms::Values::parseModelDescriptionFmi3(const filesystem::path& 
           // check for units
           if (strlen(it_->attribute("unit").as_string()) != 0)
             modelDescriptionVariableUnits[ComRef(it_->attribute("name").as_string())] = it_->attribute("unit").as_string();
+          if (it_->attribute("derivative"))
+            modelDescriptionDerivatives[ComRef(it_->attribute("name").as_string())] = it_->attribute("derivative").as_uint();
         }
         if (std::string(it_->name()) == "Int64" ||
             std::string(it_->name()) == "Int32" ||
@@ -1854,8 +1856,8 @@ oms_status_enu_t oms::Values::parseModelDescriptionFmi3(const filesystem::path& 
             modelStructureDerivativesDependencyExist[index] = false;
           }
         }
-        // IntialUnknowns
-        if (std::string(it_->name()) == "InitialUnknowns")
+        // InitialUnknown
+        if (std::string(it_->name()) == "InitialUnknown")
         {
           int index = it_->attribute("valueReference").as_int();
           pugi::xml_attribute dependencynode = it_->attribute("dependencies");
@@ -1870,7 +1872,7 @@ oms_status_enu_t oms::Values::parseModelDescriptionFmi3(const filesystem::path& 
           else
           {
             modelStructureInitialUnknowns[index] = {};
-            modelStructureDerivativesDependencyExist[index] = false;
+            modelStructureInitialUnknownsDependencyExist[index] = false;
           }
         }
         //TODO handle other FMI3 types

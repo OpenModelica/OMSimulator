@@ -164,6 +164,7 @@ namespace oms
     std::map<int, bool> modelStructureInitialUnknownsDependencyExist;
 
     std::map<ComRef, std::string> modelDescriptionVariableUnits;  ///< variable units read from modeldescription.xml
+    std::map<ComRef, unsigned int> modelDescriptionDerivatives;   ///< FMI 3.0: derivatives and the value reference of their state
     std::map<ComRef, std::string> variableUnits;  ///< variable units set by user
 
     uint8_t dcpId;

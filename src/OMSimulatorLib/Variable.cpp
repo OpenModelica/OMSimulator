@@ -193,20 +193,16 @@ void oms::Variable::configureFMI3Variable(fmuHandle* fmi4c, int index_)
       break;
   }
 
-  // mark derivatives
-  if (oms_signal_type_real == type)
-  {
-    int derivative_index = fmi3_getVariableDerivativeIndex(var);
-    if (derivative_index != 0)
-    {
-      is_der = true;
-      state_index = derivative_index;
-      if (fmi3Variability_ == fmi3VariabilityContinuous)
-      {
-        is_continuous_time_der = true;
-      }
-    }
-  }
+  // derivatives are marked by the component (markAsFMI3Derivative), because
+  // fmi4c gives 0 both for derivative="0" and for a missing attribute
+}
+
+void oms::Variable::markAsFMI3Derivative(unsigned int stateVr)
+{
+  is_der = true;
+  state_index = stateVr;
+  if (fmi3Variability_ == fmi3VariabilityContinuous)
+    is_continuous_time_der = true;
 }
 
 void oms::Variable::configureDCPVariable(std::shared_ptr<SlaveDescription_t> desc, int index)

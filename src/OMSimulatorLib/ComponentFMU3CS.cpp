@@ -208,6 +208,10 @@ oms::Component* oms::ComponentFMU3CS::NewComponent(const oms::ComRef& cref, oms:
       return NULL;
     }
 
+    auto derivative = component->values.modelDescriptionDerivatives.find(v.getCref());
+    if (derivative != component->values.modelDescriptionDerivatives.end() && oms_signal_type_real == v.getType())
+      v.markAsFMI3Derivative(derivative->second);
+
     // extract continuous-time derivatives
     if (v.isContinuousTimeDer())
       component->derivatives.push_back(v.getIndex());
@@ -216,13 +220,28 @@ oms::Component* oms::ComponentFMU3CS::NewComponent(const oms::ComRef& cref, oms:
     component->exportVariables.push_back(true);
   }
 
-  // mark states and continuous-time states
+  // mark states and continuous-time states; getStateIndex() is the state's value reference
   for (unsigned int i = 0; i < fmi3_getNumberOfVariables(component->fmu); ++i)
   {
-    if (component->allVariables[i].isContinuousTimeDer())
-      component->allVariables[component->allVariables[i].getStateIndex()-1].markAsContinuousTimeState(i);
-    else if (component->allVariables[i].isDer())
-      component->allVariables[component->allVariables[i].getStateIndex()-1].markAsState(i);
+    const oms::Variable& der = component->allVariables[i];
+    if (!der.isDer())
+      continue;
+
+    oms::Variable* state = nullptr;
+    for (auto& v : component->allVariables)
+      if (v.getValueReferenceFMI3() == der.getStateIndex())
+        state = &v;
+    if (!state)
+    {
+      logError(std::string(cref) + ": invalid modelDescription.xml: " + std::string(der.getCref()) + " has derivative=\"" + std::to_string(der.getStateIndex()) + "\", which is not a value reference of a variable");
+      delete component;
+      return NULL;
+    }
+
+    if (der.isContinuousTimeDer())
+      state->markAsContinuousTimeState(i);
+    else
+      state->markAsState(i);
   }
 
   // create some special variable maps
@@ -521,7 +540,7 @@ oms_status_enu_t oms::ComponentFMU3CS::initializeDependencyGraph_initialUnknowns
     if (v.isInitialUnknown() && setA_ModelStructure.find(v.getValueReferenceFMI3()) == setA_ModelStructure.end())
     {
       badInitialUnknowns = true;
-      missing_unknowns += "\n  * " + std::to_string(v.getIndex()+1) + ": " + std::string(v.getCref()) + " is missing";
+      missing_unknowns += "\n  * " + std::to_string(v.getValueReferenceFMI3()) + ": " + std::string(v.getCref()) + " is missing";
     }
   }
 
@@ -560,20 +579,20 @@ oms_status_enu_t oms::ComponentFMU3CS::initializeDependencyGraph_initialUnknowns
   }
 
   // get the initial unknowns dependencies
-  int i = 0;
   for (const auto &it : values.modelStructureInitialUnknowns)
   {
+    const Connector unknown = variableByFMI3ValueReference(it.first)->makeConnector(this->getFullCref());
     //std::cout << "\nInitialUnknowns dependencies: " << it.first << "===>" << it.second.size() << "==>" << values.modelStructureInitialUnknownsDependencyExist[it.first];
     // no dependencies
     if (it.second.empty() && values.modelStructureInitialUnknownsDependencyExist[it.first])
-      logDebug(std::string(getCref()) + ": " + getPath() + " initial unknown " + std::string(initialUnknownsGraph.getNodes()[i]) + " has no dependencies");
+      logDebug(std::string(getCref()) + ": " + getPath() + " initial unknown " + std::string(unknown) + " has no dependencies");
 
     // dependency attribute not provided in modeldescription.xml, all output depends on all inputs
     else if (it.second.empty() && !values.modelStructureInitialUnknownsDependencyExist[it.first])
     {
-      logDebug(std::string(getCref()) + ": " + getPath() + " initial unknown " + std::string(initialUnknownsGraph.getNodes()[i]) + " depends on all inputs");
+      logDebug(std::string(getCref()) + ": " + getPath() + " initial unknown " + std::string(unknown) + " depends on all inputs");
       for (const auto& j : inputs)
-        initialUnknownsGraph.addEdge(allVariables[j].makeConnector(this->getFullCref()), initialUnknownsGraph.getNodes()[i]);
+        initialUnknownsGraph.addEdge(allVariables[j].makeConnector(this->getFullCref()), unknown);
     }
     else
     {
@@ -583,14 +602,13 @@ oms_status_enu_t oms::ComponentFMU3CS::initializeDependencyGraph_initialUnknowns
         const Variable* dependency = variableByFMI3ValueReference(vr);
         if (!dependency)
         {
-          logWarning("Initial unknown " + std::string(initialUnknownsGraph.getNodes()[i]) + " has a dependency on value reference " + std::to_string(vr) + " which couldn't be resolved");
+          logWarning("Initial unknown " + std::string(unknown) + " has a dependency on value reference " + std::to_string(vr) + " which couldn't be resolved");
           return logError(std::string(getCref()) + ": Erroneous initial unknowns detected in modelDescription.xml\nUse flag --ignoreInitialUnknowns=true to ignore all initial unknowns, but this can cause inflated loop size.");
         }
-        logDebug(std::string(getCref()) + ": " + getPath() + " initial unknown " + std::string(initialUnknownsGraph.getNodes()[i]) + " depends on " + std::string(*dependency));
-        initialUnknownsGraph.addEdge(dependency->makeConnector(this->getFullCref()), initialUnknownsGraph.getNodes()[i]);
+        logDebug(std::string(getCref()) + ": " + getPath() + " initial unknown " + std::string(unknown) + " depends on " + std::string(*dependency));
+        initialUnknownsGraph.addEdge(dependency->makeConnector(this->getFullCref()), unknown);
       }
     }
-    i = i + 1;
   }
 
   return oms_status_ok;

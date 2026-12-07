@@ -64,6 +64,7 @@ namespace oms
     void markAsState(size_t der_index) { is_state = true; this->der_index = der_index; }
     void markAsContinuousTimeState(size_t der_index) { is_continuous_time_state = true; this->der_index = der_index; }
     void markAsContinuousTimeDer() { is_continuous_time_der = true; }
+    void markAsFMI3Derivative(unsigned int stateVr);
 
     unsigned int getStateIndex() const { return state_index; }
 
