@@ -528,12 +528,12 @@ oms_status_enu_t oms::ComponentFMU3ME::initializeDependencyGraph_initialUnknowns
 
   std::unordered_set <unsigned int> setA_ModelStructure;
   for (const auto &it : values.modelStructureInitialUnknowns)
-    setA_ModelStructure.insert(it.first-1);
+    setA_ModelStructure.insert(it.first);
 
   std::string missing_unknowns = "";
   for (auto &v : allVariables)
   {
-    if (v.isInitialUnknown() && setA_ModelStructure.find(v.getIndex()) == setA_ModelStructure.end())
+    if (v.isInitialUnknown() && setA_ModelStructure.find(v.getValueReferenceFMI3()) == setA_ModelStructure.end())
     {
       badInitialUnknowns = true;
       missing_unknowns += "\n  * " + std::to_string(v.getIndex()+1) + ": " + std::string(v.getCref()) + " is missing";
@@ -542,18 +542,12 @@ oms_status_enu_t oms::ComponentFMU3ME::initializeDependencyGraph_initialUnknowns
 
   for (const auto &it : values.modelStructureInitialUnknowns)
   {
-    const Variable &var_oms = allVariables[it.first - 1];
-    fmi3VariableHandle *var = fmi3_getVariableByIndex(fmu, (it.first));
-    oms::ComRef name_fmilib = fmi3_getVariableName(var);
-    // std::cout << "\nDebug: " << var_oms.getCref().c_str() << "===>" << name_fmilib.c_str() << "===>" << var_oms.isInitialUnknown();
-    if (var_oms.getCref() != name_fmilib)
+    const Variable* var_oms = variableByFMI3ValueReference(it.first);
+    if (!var_oms)
+      return logError(std::string(getCref()) + ": " + getPath() + ": invalid modelDescription.xml: <InitialUnknown valueReference=\"" + std::to_string(it.first) + "\"> does not refer to a variable");
+    if (!var_oms->isInitialUnknown())
     {
-      missing_unknowns += "\n  * " + std::to_string(it.first) + ": " + std::string(var_oms.getCref()) + " could not be found";
-      badInitialUnknowns = true;
-    }
-    else if (!var_oms.isInitialUnknown())
-    {
-      missing_unknowns += "\n  * " + std::to_string(it.first) + ": " + std::string(var_oms.getCref()) + " is wrongly listed";
+      missing_unknowns += "\n  * " + std::to_string(it.first) + ": " + std::string(var_oms->getCref()) + " is wrongly listed";
       badInitialUnknowns = true;
     }
   }
@@ -632,10 +626,12 @@ oms_status_enu_t oms::ComponentFMU3ME::initializeDependencyGraph_outputs()
   // }
 
   // get the output dependencies
-  int i = 0;
   for (const auto &it : values.modelStructureOutputs)
   {
-    Variable& output = allVariables[outputs[i]];
+    const Variable* outputVar = variableByFMI3ValueReference(it.first);
+    if (!outputVar || !outputVar->isOutput())
+      return logError(std::string(getCref()) + ": " + getPath() + ": invalid modelDescription.xml: <Output valueReference=\"" + std::to_string(it.first) + "\"> does not refer to an output variable");
+    const Variable& output = *outputVar;
     // no dependencies
     if (it.second.empty() && values.modelStructureOutputDependencyExist[it.first])
     {
@@ -662,7 +658,6 @@ oms_status_enu_t oms::ComponentFMU3ME::initializeDependencyGraph_outputs()
         outputsGraph.addEdge(dependency->makeConnector(this->getFullCref()), output.makeConnector(this->getFullCref()));
       }
     }
-    i = i + 1;
   }
 
   return oms_status_ok;

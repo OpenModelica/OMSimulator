@@ -24,6 +24,7 @@ oms_add_test(
   invalidSSV.py
   listSSVReference1.py
   LOC.py
+  modelStructureInvalidIndex.py
   NestedSystem.py
   NewSSP.py
   NewSSP2.py
