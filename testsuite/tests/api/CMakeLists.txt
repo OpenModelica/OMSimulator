@@ -21,6 +21,7 @@ oms_add_test(
   getStatesList.py
   ignoreUnitMismatch1.py
   importFileOMS3.py
+  instantiateCleanup.py
   invalidSSD.py
   invalidDerivative.py
   invalidSSV.py
