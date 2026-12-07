@@ -644,7 +644,15 @@ class FMU:
     if status != Status.ok:
       raise RuntimeError(f"Failed to create new model: {status}")
     self.apiCall.append(f'oms.newModel({self.instanceName})')
+    try:
+      self._setupModel()
+    except Exception:
+      Capi.delete(self.instanceName)
+      self.apiCall.clear()
+      raise
 
+  def _setupModel(self):
+    '''Adds the FMU to the new model, applies the experiment and instantiates it.'''
     ## add system type: wc (weakly coupled) or sc (strongly coupled)
     system_type = 1 if self.mode == 'cs' else 2  # 1=wc, 2=sc
     root_name = f"{self.instanceName}.root"

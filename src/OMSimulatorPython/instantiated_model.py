@@ -94,7 +94,14 @@ class InstantiatedModel:
     if status != Status.ok:
       raise RuntimeError(f"Failed to create new model: {status}")
     self.apiCall.append(f'oms_newModel("{self.modelName}")')
+    try:
+      self._setupModel(config)
+    except Exception:
+      Capi.delete(self.modelName)
+      raise
 
+  def _setupModel(self, config):
+    '''Adds the systems and components to the new model and instantiates it.'''
     # Extract all simulation units
     # processElements guarantees every unit has a solver (CS=oms_ma, ME=cvode by default).
     sim_units = config.get("simulation units", [])
