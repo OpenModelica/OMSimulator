@@ -510,6 +510,8 @@ oms_status_enu_t oms::ComponentFMUCS::initializeDependencyGraph_initialUnknowns(
 
   for (const auto &it : values.modelStructureInitialUnknowns)
   {
+    if (it.first < 1 || it.first > (int)allVariables.size())
+      return logError(std::string(getCref()) + ": " + getPath() + ": invalid modelDescription.xml: <InitialUnknowns><Unknown index=\"" + std::to_string(it.first) + "\"> is not in the range 1.." + std::to_string(allVariables.size()));
     const Variable &var_oms = allVariables[it.first - 1];
     fmi2VariableHandle *var = fmi2_getVariableByIndex(fmu, (it.first));
     oms::ComRef name_fmilib = fmi2_getVariableName(var);
@@ -599,10 +601,11 @@ oms_status_enu_t oms::ComponentFMUCS::initializeDependencyGraph_outputs()
   // }
 
   // get the output dependencies
-  int i = 0;
   for (const auto &it : values.modelStructureOutputs)
   {
-    Variable& output = allVariables[outputs[i]];
+    if (it.first < 1 || it.first > (int)allVariables.size() || !allVariables[it.first - 1].isOutput())
+      return logError(std::string(getCref()) + ": " + getPath() + ": invalid modelDescription.xml: <Outputs><Unknown index=\"" + std::to_string(it.first) + "\"> does not refer to an output variable");
+    Variable& output = allVariables[it.first - 1];
     // no dependencies
     if (it.second.empty() && values.modelStructureOutputDependencyExist[it.first])
     {
@@ -628,7 +631,6 @@ oms_status_enu_t oms::ComponentFMUCS::initializeDependencyGraph_outputs()
         outputsGraph.addEdge(allVariables[index - 1].makeConnector(this->getFullCref()), output.makeConnector(this->getFullCref()));
       }
     }
-    i = i + 1;
   }
 
   return oms_status_ok;
