@@ -17,6 +17,7 @@ oms_add_test(
   exportSSVTemplate3.py
   exportSSVTemplateNested1.py
   fmi3DirectionalDerivative.py
+  fmi3InitialUnknownDependencies.py
   fmi3StateValueReference.py
   fmuinfo.py
   getStatesList.py
