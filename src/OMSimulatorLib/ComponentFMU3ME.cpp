@@ -1534,13 +1534,11 @@ oms_status_enu_t oms::ComponentFMU3ME::getDirectionalDerivative(const ComRef& un
   if (oms_modelState_instantiated == getModel().getModelState() || oms_modelState_initialization == getModel().getModelState())
   {
     // check index exist in ModelStructure inititalUnknowns
-    auto index = values.modelStructureInitialUnknowns.find(j + 1);
+    auto index = values.modelStructureInitialUnknowns.find(allVariables[j].getValueReferenceFMI3());
     if (index == values.modelStructureInitialUnknowns.end())
-      return logError("Signal \"" + std::string(getFullCref() + unknownCref) + "\" could not be resolved to an <InitialUnknowns> index in <ModelStructure>");
+      return logError("Signal \"" + std::string(getFullCref() + unknownCref) + "\" could not be resolved to <InitialUnknown> in <ModelStructure>");
 
-    // get dependencylist from <InitialUnknowns> in <ModelStructure>
-    std::vector<int> dependencyList = values.modelStructureInitialUnknowns[j + 1];
-    getDirectionalDerivativeHeper(j, knownIndex, dependencyList, value);
+    getDirectionalDerivativeHeper(j, knownIndex, index->second, value);
   }
 
   if (oms_modelState_simulation == getModel().getModelState())
@@ -1552,26 +1550,22 @@ oms_status_enu_t oms::ComponentFMU3ME::getDirectionalDerivative(const ComRef& un
     if (allVariables[j].isOutput())
     {
       // check index exist in ModelStructure inititalUnknowns
-      auto index = values.modelStructureOutputs.find(j + 1);
+      auto index = values.modelStructureOutputs.find(allVariables[j].getValueReferenceFMI3());
       if (index == values.modelStructureOutputs.end())
-        return logError("Signal \"" + std::string(getFullCref() + unknownCref) + "\" could not be resolved to an <Outputs> index in <ModelStructure>");
+        return logError("Signal \"" + std::string(getFullCref() + unknownCref) + "\" could not be resolved to <Output> in <ModelStructure>");
 
-      // get dependencylist from <Outputs> in <ModelStructure>
-      std::vector<int> dependencyList = values.modelStructureOutputs[j + 1];
-      getDirectionalDerivativeHeper(j, knownIndex, dependencyList, value);
+      getDirectionalDerivativeHeper(j, knownIndex, index->second, value);
     }
 
     // <Derivatives>
     if (allVariables[j].isState() || allVariables[j].isDer())
     {
       // check index exist in ModelStructure inititalUnknowns
-      auto index = values.modelStructureDerivatives.find(j + 1);
+      auto index = values.modelStructureDerivatives.find(allVariables[j].getValueReferenceFMI3());
       if (index == values.modelStructureDerivatives.end())
-        return logError("Signal \"" + std::string(getFullCref() + unknownCref) + "\" could not be resolved to an <Derivatives> index in <ModelStructure>");
+        return logError("Signal \"" + std::string(getFullCref() + unknownCref) + "\" could not be resolved to <ContinuousStateDerivative> in <ModelStructure>");
 
-      // get dependencylist from <Derivatives> in <ModelStructure>
-      std::vector<int> dependencyList = values.modelStructureDerivatives[j + 1];
-      getDirectionalDerivativeHeper(j, knownIndex, dependencyList, value);
+      getDirectionalDerivativeHeper(j, knownIndex, index->second, value);
     }
   }
 
@@ -1581,18 +1575,18 @@ oms_status_enu_t oms::ComponentFMU3ME::getDirectionalDerivative(const ComRef& un
 oms_status_enu_t oms::ComponentFMU3ME::getDirectionalDerivativeHeper(const int unknownIndex, const int knownIndex, const std::vector<int> &dependencyList, double &value)
 {
   fmi3ValueReference vr_unknown = allVariables[unknownIndex].getValueReferenceFMI3();
-  fmi3ValueReference *vr_known = (fmi3ValueReference *)calloc(dependencyList.size(), sizeof(fmi3ValueReference *));
-  fmi3Float64 *dvknown = (fmi3Float64 *)calloc(dependencyList.size(), sizeof(fmi3Float64 *));
+  fmi3ValueReference *vr_known = (fmi3ValueReference *)calloc(dependencyList.size(), sizeof(fmi3ValueReference));
+  fmi3Float64 *dvknown = (fmi3Float64 *)calloc(dependencyList.size(), sizeof(fmi3Float64));
 
   for (int i = 0; i < dependencyList.size(); i++)
   {
-    vr_known[i] = allVariables[dependencyList[i] - 1].getValueReferenceFMI3();
+    vr_known[i] = dependencyList[i];
 
     // The knownIndex is < 0 if not specified. In this case, we
     // calculate the sum of the row, which means we set all seed
     // values to 1.0. Otherwise we just set the explicitly provided
     // element to 1.0.
-    if (knownIndex < 0 || (dependencyList[i] == knownIndex + 1))
+    if (knownIndex < 0 || (dependencyList[i] == allVariables[knownIndex].getValueReferenceFMI3()))
       dvknown[i] = 1.0;
     else
       dvknown[i] = 0.0;

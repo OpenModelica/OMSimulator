@@ -2701,7 +2701,7 @@ bool oms::System::supportsDirectionalDerivatives(int i, DirectedGraph& graph)
   std::set<oms::ComRef> scc_component_names = graph.getSortedConnections()[i].component_names;
 
   for (const auto &component : components)
-    if (oms_component_fmu == component.second->getType())
+    if (oms_component_fmu == component.second->getType() || oms_component_fmu3 == component.second->getType())
       // check if FMU is part of the strongly connected system (alg. loop)
       if (std::find(scc_component_names.begin(), scc_component_names.end(), (getFullCref() + component.first)) != scc_component_names.end())
         if (!component.second->getFMUInfo()->getProvidesDirectionalDerivative())
