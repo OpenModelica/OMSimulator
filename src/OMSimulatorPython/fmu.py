@@ -237,7 +237,9 @@ class FMU:
           self._fmiVersion = model_description.get('fmiVersion')
           self._valid = utils.validateFMU(model_description, str(self._fmu_path), self._fmiVersion)
           self._modelName = model_description.get('modelName').replace(" ", "") ## remove any whitespace from modelName
-          self._guid = model_description.get('guid')
+          # FMI 3 calls the guid instantiationToken
+          isFMI3 = utils.fmiMajorVersion(self._fmiVersion) == "3"
+          self._guid = model_description.get('instantiationToken' if isFMI3 else 'guid')
           self._description = model_description.get('description')
           self._generationTool = model_description.get('generationTool')
           self._generationDateAndTime = model_description.get('generationDateAndTime')
@@ -257,7 +259,6 @@ class FMU:
             self._fmuType = 'cs'
 
           # FMI 3 renamed some of the capability flags
-          isFMI3 = utils.fmiMajorVersion(self._fmiVersion) == "3"
           getAndSetState = "canGetAndSetFMUState" if isFMI3 else "canGetAndSetFMUstate"
           serializeState = "canSerializeFMUState" if isFMI3 else "canSerializeFMUstate"
           directionalDerivative = "providesDirectionalDerivatives" if isFMI3 else "providesDirectionalDerivative"
