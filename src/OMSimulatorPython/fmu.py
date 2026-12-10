@@ -256,27 +256,36 @@ class FMU:
           elif has_cs:
             self._fmuType = 'cs'
 
+          # FMI 3 renamed some of the capability flags
+          isFMI3 = utils.fmiMajorVersion(self._fmiVersion) == "3"
+          getAndSetState = "canGetAndSetFMUState" if isFMI3 else "canGetAndSetFMUstate"
+          serializeState = "canSerializeFMUState" if isFMI3 else "canSerializeFMUstate"
+          directionalDerivative = "providesDirectionalDerivatives" if isFMI3 else "providesDirectionalDerivative"
+
           ## CoSimulation attributes
           if cs is not None:
             self.canBeInstantiatedOnlyOncePerProcess = self._get_bool(cs, "canBeInstantiatedOnlyOncePerProcess")
-            self.canGetAndSetFMUstate = self._get_bool(cs, "canGetAndSetFMUstate")
+            self.canGetAndSetFMUstate = self._get_bool(cs, getAndSetState)
             self.canNotUseMemoryManagementFunctions = self._get_bool(cs, "canNotUseMemoryManagementFunctions")
-            self.canSerializeFMUstate = self._get_bool(cs, "canSerializeFMUstate")
+            self.canSerializeFMUstate = self._get_bool(cs, serializeState)
             self.completedIntegratorStepNotNeeded = False
             self.needsExecutionTool = self._get_bool(cs, "needsExecutionTool")
-            self.providesDirectionalDerivative = self._get_bool(cs, "providesDirectionalDerivative")
+            self.providesDirectionalDerivative = self._get_bool(cs, directionalDerivative)
             self.canInterpolateInputs = self._get_bool(cs, "canInterpolateInputs")
             self.maxOutputDerivativeOrder = self._get_int(cs, "maxOutputDerivativeOrder")
 
           ## ModelExchange attributes
           if me is not None:
             self.canBeInstantiatedOnlyOncePerProcess = self._get_bool(me, "canBeInstantiatedOnlyOncePerProcess")
-            self.canGetAndSetFMUstate = self._get_bool(me, "canGetAndSetFMUstate")
+            self.canGetAndSetFMUstate = self._get_bool(me, getAndSetState)
             self.canNotUseMemoryManagementFunctions = self._get_bool(me, "canNotUseMemoryManagementFunctions")
-            self.canSerializeFMUstate = self._get_bool(me, "canSerializeFMUstate")
-            self.completedIntegratorStepNotNeeded = self._get_bool(me, "completedIntegratorStepNotNeeded")
+            self.canSerializeFMUstate = self._get_bool(me, serializeState)
+            if isFMI3:
+              self.completedIntegratorStepNotNeeded = not self._get_bool(me, "needsCompletedIntegratorStep")
+            else:
+              self.completedIntegratorStepNotNeeded = self._get_bool(me, "completedIntegratorStepNotNeeded")
             self.needsExecutionTool = self._get_bool(me, "needsExecutionTool")
-            self.providesDirectionalDerivative = self._get_bool(me, "providesDirectionalDerivative")
+            self.providesDirectionalDerivative = self._get_bool(me, directionalDerivative)
 
           # Parse default experiment settings
           self._parse_default_experiment(model_description)
