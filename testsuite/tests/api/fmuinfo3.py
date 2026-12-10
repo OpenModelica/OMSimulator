@@ -22,14 +22,17 @@ with zipfile.ZipFile('../resources/BouncingBall3.fmu') as src, zipfile.ZipFile('
 for path in ['../resources/BouncingBall3.fmu', 'fmuinfo3_301.fmu']:
   fmu = FMU(path)
   print('fmi version', fmu.fmiVersion)
+  print('  guid', fmu.guid)
   print('  variables', sorted(str(var.name) for var in fmu.variables))
   print('  connectors', sorted(str(c.name) for c in fmu.makeConnectors()))
 
 ## Result:
 ## fmi version 3.0
+##   guid {1AE5E10D-9521-4DE3-80B9-D0EAAA7D5AF1}
 ##   variables ['der(h)', 'der(v)', 'e', 'g', 'h', 'time', 'v', 'v_min']
 ##   connectors ['e', 'g', 'h', 'v']
 ## fmi version 3.0.1
+##   guid {1AE5E10D-9521-4DE3-80B9-D0EAAA7D5AF1}
 ##   variables ['der(h)', 'der(v)', 'e', 'g', 'h', 'time', 'v', 'v_min']
 ##   connectors ['e', 'g', 'h', 'v']
 ## endResult
