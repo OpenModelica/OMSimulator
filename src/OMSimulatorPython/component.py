@@ -75,7 +75,7 @@ class Component:
         return
     raise ValueError(f"Connector '{cref}' not found in {self.name}")
 
-  def addSSVReference(self, resource1: str, resource2: str | None = None):
+  def addSSVReference(self, resource1: str, resource2: "str | SSM | None" = None):
     self.parameterResources.append({resource1: resource2})
 
   def addMetaDataReference(self, resource: str, kind: str, type: str):
@@ -131,6 +131,7 @@ class Component:
       raise ValueError(f"Resource '{resource}' not found in {self.name}")
 
   def list(self, prefix=""):
+    from OMSimulator.ssm import SSM
     print(f"{prefix} FMU: {self.name} '{self.description}'")
     prefix += ' |--'
     print(f"{prefix} path: {self.fmuPath}")
@@ -164,7 +165,10 @@ class Component:
       for resource in self.parameterResources:
         for key, value in resource.items():
           print(f"{prefix} Parameter Bindings: {key}")
-          if value:
+          if isinstance(value, SSM):
+            print(f"{prefix} |-- Inline Parameter Mapping:")
+            value.list(prefix=prefix + " |-- |--")
+          elif value:
             print(f"{prefix} |-- Parameter Mapping: {value}")
 
     ## list metadata resources
@@ -178,6 +182,7 @@ class Component:
       print(f"{prefix} |-- name: {self.solver}")
 
   def exportToSSD(self, node):
+    from OMSimulator.ssm import SSM
     component_node = ET.SubElement(node, namespace.tag("ssd", "Component"))
     component_node.set("name", str(self.name))
     component_node.set("type", "application/x-fmu-sharedlibrary")
@@ -215,7 +220,9 @@ class Component:
         for key, value in resource.items():
           parameter_binding_node = ET.SubElement(parameter_bindings_node, namespace.tag("ssd", "ParameterBinding"))
           parameter_binding_node.set("source", key)
-          if value:
+          if isinstance(value, SSM):
+            value.exportToSSD(parameter_binding_node)
+          elif value:
             parameter_mapping_node = ET.SubElement(parameter_binding_node, namespace.tag("ssd", "ParameterMapping"))
             parameter_mapping_node.set("source", value)
 

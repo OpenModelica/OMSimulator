@@ -307,7 +307,7 @@ class InstantiatedModel:
       for (key, mapping) in resource.items():
         if key in self.resources:
           ssv = self.resources.get(key)
-          ssm = self.resources.get(mapping, None)  # get the ssm mapping if exist
+          ssm = mapping if isinstance(mapping, SSM) else self.resources.get(mapping, None)  # get the ssm mapping if exist
           self.setStartValues(ssv.value, systemName, ssm)
         else:
           raise KeyError(f"Missing required resource: '{key}'")

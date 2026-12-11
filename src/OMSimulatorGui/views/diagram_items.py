@@ -54,6 +54,8 @@ from OMSimulator import Component
 from OMSimulator.connection import ConnectionGeometry
 from OMSimulator.variable import Causality
 
+from OMSimulatorGui.models.system_tree_model import parameterMappingLabel
+
 PORT_SIZE = 3.0
 # Top-level system connectors (SystemBoundaryItem's own ports) are drawn
 # bigger than an FMU component's own ports -- there are usually only a
@@ -176,7 +178,7 @@ def _parameterFileNames(resources) -> list[str]:
   names = []
   for entry in resources or []:
     for ssv, ssm in entry.items():
-      names.append(f'{Path(ssv).name} (+ {Path(ssm).name})' if ssm else Path(ssv).name)
+      names.append(f'{Path(ssv).name} (+ {parameterMappingLabel(ssm)})' if ssm else Path(ssv).name)
   return names
 
 

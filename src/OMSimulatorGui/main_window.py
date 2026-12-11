@@ -88,6 +88,7 @@ from OMSimulatorGui.models.system_tree_model import (
     KIND_MODEL,
     KIND_SYSTEM,
     SystemTreeModel,
+    parameterMappingLabel,
 )
 from OMSimulatorGui.simulation.sim_client import SimulationClient
 from OMSimulatorGui.views.diagram_canvas import DiagramView, connectorGeometryAt, defaultCanvasCenter, elementGeometryAt
@@ -953,7 +954,7 @@ class MainWindow(QMainWindow):
       # that up front rather than letting it be a quiet surprise.
       if QMessageBox.question(
           self, 'Swap Resource',
-          f'"{Path(ssvResource).name}" has a parameter mapping ("{Path(ssmResource).name}") attached. '
+          f'"{Path(ssvResource).name}" has a parameter mapping ("{parameterMappingLabel(ssmResource)}") attached. '
           'Swapping will drop that mapping -- the new file will have none until one is added back. Continue?'
       ) != QMessageBox.StandardButton.Yes:
         return
@@ -985,11 +986,11 @@ class MainWindow(QMainWindow):
       ssvResource, ssmResource = next((ssv, ssm) for ssv, ssm in pairs if ssv == chosen)
     self._editParameterFileResource(ssvResource, ssmResource, path)
 
-  def _editParameterFileResource(self, ssvResource: str, ssmResource: str | None, path: list[str]) -> None:
+  def _editParameterFileResource(self, ssvResource: str, ssmResource: str | SSM | None, path: list[str]) -> None:
     ssv = self._ssp.resources.get(ssvResource)
     if not isinstance(ssv, SSV):
       return
-    ssm = self._ssp.resources.get(ssmResource) if ssmResource else None
+    ssm = ssmResource if isinstance(ssmResource, SSM) else self._ssp.resources.get(ssmResource)
     availableSsmResources = [r for r in self._ssp.listResource() if r.endswith('.ssm')]
     dialog = EditParameterFileDialog(ssv, ssm if isinstance(ssm, SSM) else None, availableSsmResources, self)
     if dialog.exec() != QDialog.DialogCode.Accepted:

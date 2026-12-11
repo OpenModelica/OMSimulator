@@ -80,7 +80,7 @@ class SSM:
       return
 
     parameter_mapping_node_ssd = ET.SubElement(node, namespace.tag("ssd", "ParameterMapping"))
-    parameter_mapping_node_ssm = ET.SubElement(parameter_mapping_node_ssd, namespace.tag("ssm", "ParameterMapping"))
+    parameter_mapping_node_ssm = ET.SubElement(parameter_mapping_node_ssd, namespace.tag("ssm", "ParameterMapping"), version="2.0")
 
     self.exportMappingEntry(parameter_mapping_node_ssm)
 
