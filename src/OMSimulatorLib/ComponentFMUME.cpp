@@ -950,16 +950,19 @@ oms_status_enu_t oms::ComponentFMUME::terminate()
   continuousTimeMode = false;
   deferredInputs.clear();
 
-  // an FMU that was never initialized is still Instantiated, where only fmi2FreeInstance is allowed
-  if (!getModel().validState(oms_modelState_instantiated))
-  {
-    fmi2Status fmistatus = fmi2_terminate(instance);
-    if (fmi2OK != fmistatus)
-      return logError_Termination(getCref());
-  }
+  if (!instance)
+    return oms_status_ok;
+
+  // fmi2Terminate is not allowed before the end of the initialization
+  fmi2Status fmistatus = fmi2OK;
+  if (getModel().validState(oms_modelState_simulation))
+    fmistatus = fmi2_terminate(instance);
 
   fmi2_freeInstance(instance);
   instance = NULL;
+
+  if (fmi2OK != fmistatus)
+    return logError_Termination(getCref());
 
   return oms_status_ok;
 }

@@ -12,6 +12,7 @@ oms_add_test(
   exportJson1.py
   exportJson2.py
   exportJson4.py
+  failedInitialization1.py
   fmuSetInput.py
   fmuSimulation1.py
   fmuSimulation2.py

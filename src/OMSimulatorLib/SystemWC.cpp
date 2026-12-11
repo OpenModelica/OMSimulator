@@ -305,15 +305,18 @@ oms_status_enu_t oms::SystemWC::initialize()
 
 oms_status_enu_t oms::SystemWC::terminate()
 {
+  // an error must not stop the termination of the others
+  oms_status_enu_t status = oms_status_ok;
+
   for (const auto& subsystem : getSubSystems())
     if (oms_status_ok != subsystem.second->terminate())
-      return oms_status_error;
+      status = oms_status_error;
 
   for (const auto& component : getComponents())
     if (oms_status_ok != component.second->terminate())
-      return oms_status_error;
+      status = oms_status_error;
 
-  return oms_status_ok;
+  return status;
 }
 
 oms_status_enu_t oms::SystemWC::reset()
