@@ -247,7 +247,10 @@ class System:
       for resource in self.parameterResources:
         for key, value in resource.items():
           print(f"{prefix} Parameter Bindings: {key}")
-          if value:
+          if isinstance(value, SSM):
+            print(f"{prefix} |-- Inline Parameter Mapping:")
+            value.list(prefix=prefix + " |-- |--")
+          elif value:
             print(f"{prefix} |-- Parameter Mapping: {value}")
 
     ## list metadata resources
@@ -437,7 +440,7 @@ class System:
     del old_component
     return warnings
 
-  def addSSVReference(self, cref: CRef, resource1: str, resource2: str | None = None):
+  def addSSVReference(self, cref: CRef, resource1: str, resource2: str | SSM | None = None):
     ## top level system
     if cref is None:
       self.parameterResources.append({resource1: resource2})
@@ -616,7 +619,7 @@ class System:
       for ssv, ssm in resource.items():
         if ssv not in resources:
           raise KeyError(f"Missing required resource: '{ssv}'")
-        self._addStartValues(values, prefix, resources[ssv].value, resources.get(ssm))
+        self._addStartValues(values, prefix, resources[ssv].value, ssm if isinstance(ssm, SSM) else resources.get(ssm))
 
   def _addStartValues(self, values: dict, prefix: str, value: Values, ssm: SSM | None):
     ## with a parameter mapping, only the mapped values are set
@@ -1262,7 +1265,9 @@ class System:
         for key, value in resource.items():
           parameter_binding_node = ET.SubElement(parameter_bindings_node, namespace.tag("ssd", "ParameterBinding"))
           parameter_binding_node.set("source", key)
-          if value:
+          if isinstance(value, SSM):
+            value.exportToSSD(parameter_binding_node)
+          elif value:
             parameter_mapping_node = ET.SubElement(parameter_binding_node, namespace.tag("ssd", "ParameterMapping"))
             parameter_mapping_node.set("source", value)
 

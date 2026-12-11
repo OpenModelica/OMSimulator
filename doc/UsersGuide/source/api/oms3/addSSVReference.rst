@@ -5,20 +5,21 @@ The **addSSVReference** API is used to associate an SSV (System Structure Parame
 with a specific component in an SSP model. This allows parameter values defined in the SSV file
 to be applied directly to the component, enabling flexible configuration and reuse of parameter sets.
 
-The API also supports an optional third argument for specifying a **parameter mapping file** (.ssm),
-which defines how the variables in the SSV file map to the parameters of the component.
+The API also supports an optional third argument for specifying a **parameter mapping**, which
+defines how the variables in the SSV file map to the parameters of the component.
 
 **Syntax:**
 
 .. code-block:: python
 
-   addSSVReference(cref, ssv_path: str, ssm_path: str = None)
+   addSSVReference(cref, ssv_path: str, ssm: str | SSM = None)
 
 **Parameters:**
   - ``cref`` (*CRef*): Reference to a system, sub-system or component to which the SSV file should be applied.
   - ``ssv_path`` (*str*): Path to the SSV file relative to the SSP model resources.
-  - ``ssm_path`` (*str, optional*): Path to a parameter mapping file (.ssm) that defines how
-    SSV variables correspond to component parameters.
+  - ``ssm`` (*str or SSM, optional*): Parameter mapping that defines how SSV variables correspond
+    to component parameters. It is the path to a parameter mapping file (.ssm) relative to the SSP
+    model resources, or an ``SSM`` object, which is exported inline in the SSD.
 
 **Example:**
 

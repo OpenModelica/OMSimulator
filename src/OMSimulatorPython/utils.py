@@ -165,8 +165,14 @@ def exportMetaData(node, metaDataResources):
       meta_data_node.set("type", resource.get("type"))
       meta_data_node.set("source", resource.get("source"))
 
+def _mapParameters(mappingEntry: dict, ssm):
+  for source, targets in mappingEntry.items():
+    for entry in targets:
+      ssm.mapParameter(source, entry["target"], entry["linearTransformation"])
+
 def parseParameterBindings(node, obj, resources):
   """Extract and print system parameters"""
+  from OMSimulator.ssm import SSM
   parameter_bindings = node.find("ssd:ParameterBindings", namespaces=namespace.ns)
   if parameter_bindings is not None:
     for binding in parameter_bindings.findall("ssd:ParameterBinding", namespaces=namespace.ns):
@@ -179,6 +185,9 @@ def parseParameterBindings(node, obj, resources):
         mapped_source = parameter_mapping.get("source") if parameter_mapping is not None else None
         if mapped_source is not None and  mapped_source not in resources:
           logger.warning(f"SSM file not found: {mapped_source}")
+        if parameter_mapping is not None and mapped_source is None:
+          mapped_source = SSM()
+          _mapParameters(parseInlineMapping(parameter_mapping), mapped_source)
         obj.parameterResources.append({source: mapped_source})
       else:
         values = binding.find("ssd:ParameterValues", namespaces=namespace.ns)
@@ -191,9 +200,13 @@ def parseParameterBindings(node, obj, resources):
           ## parse parameter mapping
           parameter_mapping_ssd = binding.find("ssd:ParameterMapping", namespaces=namespace.ns)
           if parameter_mapping_ssd is not None:
-            parameter_mapping_ssm = parameter_mapping_ssd.find("ssm:ParameterMapping", namespaces=namespace.ns)
-            for mapping in parameter_mapping_ssm.findall("ssm:MappingEntry", namespaces=namespace.ns):
-              obj.parameterMapping.mapParameter(mapping.get("source"), mapping.get("target"))
+            mapped_source = parameter_mapping_ssd.get("source")
+            if mapped_source is None:
+              _mapParameters(parseInlineMapping(parameter_mapping_ssd), obj.parameterMapping)
+            elif mapped_source in resources:
+              _mapParameters(resources[mapped_source].mappingEntry, obj.parameterMapping)
+            else:
+              logger.warning(f"SSM file not found: {mapped_source}")
 
           Unit.importFromNode(param_set, obj, tagname="ssv:Units")
 
@@ -208,6 +221,14 @@ def parseSSM(filename):
   tree = ET.parse(filename)
   root = tree.getroot()
   validateSSP(root, filename, "SystemStructureParameterMapping.xsd")
+  return parseMappingEntries(root)
+
+def parseInlineMapping(node):
+  """Returns the mapping entries inside an ssd:ParameterMapping node"""
+  parameter_mapping = node.find("ssm:ParameterMapping", namespaces=namespace.ns)
+  return parseMappingEntries(parameter_mapping) if parameter_mapping is not None else {}
+
+def parseMappingEntries(root):
   mappingEntry = defaultdict(list)
   for mapping in root.findall("ssm:MappingEntry", namespaces=namespace.ns):
     source = mapping.get("source")

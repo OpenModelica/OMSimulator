@@ -40,6 +40,7 @@ from OMSimulator.connector import Connector
 from OMSimulator.fmu import FMU
 from OMSimulator.settings import suppress_path_to_str
 from OMSimulator.system import System
+from OMSimulator.ssm import SSM
 from OMSimulator.ssv import SSV
 from OMSimulator.unit import Unit
 from OMSimulator.enumeration import Enumeration
@@ -168,7 +169,7 @@ class SSD:
       return
     self.system.rename(subcref, new_name)
 
-  def addSSVReference(self, cref: CRef, resource1: str, resource2: str | None = None):
+  def addSSVReference(self, cref: CRef, resource1: str, resource2: str | SSM | None = None):
     subcref = self._validateCref(cref)
     self.system.addSSVReference(subcref, resource1, resource2)
 

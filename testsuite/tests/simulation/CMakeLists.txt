@@ -23,6 +23,8 @@ oms_add_test(
   LinearTransformation2.py
   LinearTransformation3.py
   LinearTransformation4.py
+  ParameterMapping1.py
+  ParameterMapping2.py
   PIController.py
   pwmtest.py
   QuarterCarModel.py

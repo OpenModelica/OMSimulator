@@ -108,8 +108,13 @@ def _elementLabel(name: str, element) -> str:
   return name
 
 
-def _parameterFileLabel(ssv: str, ssm: str | None) -> str:
-  return f'{Path(ssv).name} (+ {Path(ssm).name})' if ssm else Path(ssv).name
+def _parameterFileLabel(ssv: str, ssm) -> str:
+  return f'{Path(ssv).name} (+ {parameterMappingLabel(ssm)})' if ssm else Path(ssv).name
+
+
+def parameterMappingLabel(ssm) -> str:
+  '''ssm is the name of an .ssm resource, or an SSM object for a mapping that is inline in the SSD.'''
+  return Path(ssm).name if isinstance(ssm, str) else 'inline mapping'
 
 
 def _addParameterFileNodes(node: TreeNode, element) -> None:

@@ -201,7 +201,8 @@ class SSP:
       raise ValueError("No active variant set in the SSP.")
     self.activeVariant.newSolver(options)
 
-  def addSSVReference(self, cref: CRef, resource1: str, resource2: str | None = None):
+  def addSSVReference(self, cref: CRef, resource1: str, resource2: str | SSM | None = None):
+    '''Adds a reference to the SSV resource1. The mapping resource2 is an SSM resource, or an SSM object to write it inline to the SSD.'''
     if self.activeVariant is None:
       raise ValueError("No active variant set in the SSP.")
 
