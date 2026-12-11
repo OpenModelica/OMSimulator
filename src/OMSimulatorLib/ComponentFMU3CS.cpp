@@ -979,16 +979,19 @@ oms_status_enu_t oms::ComponentFMU3CS::doEventIteration(bool& terminateSimulatio
 oms_status_enu_t oms::ComponentFMU3CS::terminate()
 {
   freeState();
-  // an FMU that was never initialized is still Instantiated, where only fmi3FreeInstance is allowed
-  if (!getModel().validState(oms_modelState_instantiated))
-  {
-    fmi3Status fmistatus = fmi3_terminate(instance);
-    if (fmi3OK != fmistatus)
-      return logError_Termination(getCref());
-  }
+  if (!instance)
+    return oms_status_ok;
+
+  // fmi3Terminate is not allowed before the end of the initialization
+  fmi3Status fmistatus = fmi3OK;
+  if (getModel().validState(oms_modelState_simulation))
+    fmistatus = fmi3_terminate(instance);
 
   fmi3_freeInstance(instance);
   instance = NULL;
+
+  if (fmi3OK != fmistatus)
+    return logError_Termination(getCref());
 
   return oms_status_ok;
 }

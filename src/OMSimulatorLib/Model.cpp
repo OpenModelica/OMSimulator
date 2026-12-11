@@ -1435,8 +1435,9 @@ oms_status_enu_t oms::Model::terminate()
   if (!system)
     return logError("Model doesn't contain a system");
 
-  if (oms_status_ok != system->terminate())
-    return logError_Termination(system->getFullCref());
+  oms_status_enu_t status = system->terminate();
+  if (oms_status_ok != status)
+    logError_Termination(system->getFullCref());
 
   if (useThreadPool())
   {
@@ -1451,7 +1452,7 @@ oms_status_enu_t oms::Model::terminate()
   }
 
   modelState = oms_modelState_virgin;
-  return oms_status_ok;
+  return status;
 }
 
 oms_status_enu_t oms::Model::reset()
