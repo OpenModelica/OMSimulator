@@ -341,7 +341,7 @@ EXIT /b 1
 set -x -e
 cd "${env.WORKSPACE}"
 export PATH="/c/Program Files/TortoiseSVN/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
-cmake -S . -B build-testsuite/ -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON -DOMS_TESTSUITE_PLATFORM=win
+cmake -S . -B build-testsuite/ -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON -DOMS_TESTSUITE_PLATFORM=windows-x86_64-msvc
 ctest --test-dir build-testsuite/ -j\$(nproc) --output-on-failure --output-junit ctest-result.xml ${params.CTEST_FLAGS} || true
 test -f build-testsuite/ctest-result.xml
 """

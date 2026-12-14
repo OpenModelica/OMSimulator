@@ -1,8 +1,9 @@
 ## status: correct
-## linux: no
-## ucrt64: yes
-## win: no
-## mac: no
+## linux-x86_64: no
+## windows-x86_64-mingw: yes
+## windows-x86_64-msvc: no
+## macos-arm64: no
+## macos-x86_64: no
 
 from OMSimulator import SSP, Settings, CRef, Capi
 

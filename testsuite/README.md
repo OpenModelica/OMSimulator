@@ -54,10 +54,20 @@ Special directives in the header of a test file:
 
   `correct` expects the test to succeed, `incorrect` expects it to fail, and `erroneous` runs the
   test without checking anything.
-* `linux: yes`, `mac: yes`, `win: yes`, `ucrt64: yes`
+* `linux-x86_64: yes`, `macos-arm64: yes`, `windows-x86_64-msvc: yes`, ...
 
-  Enable the test case on that platform. A test is skipped on every platform it does not name;
-  `linux` defaults to `yes`, the others to `no`.
+  Enable the test case on that platform. A test is skipped on every platform it does not name.
+  The platforms are named `<os>-<arch>`, with the toolchain added on Windows:
+
+  | Key | Platform |
+  |---|---|
+  | `linux-x86_64`, `linux-arm64` | Linux |
+  | `macos-x86_64`, `macos-arm64` | macOS on Intel and Apple silicon |
+  | `windows-x86_64-msvc`, `windows-arm64-msvc` | Windows, built with Visual Studio |
+  | `windows-x86_64-mingw`, `windows-arm64-mingw` | Windows, built in MSYS2 (UCRT64, CLANGARM64) |
+
+  `runtest.py` detects the platform from the Python that runs it. A Visual Studio build tested
+  from an MSYS2 shell has to be selected with `-DOMS_TESTSUITE_PLATFORM=windows-x86_64-msvc`.
 * `asan: yes`
 
   Also run the test case in an AddressSanitizer build (`-DOMS_TESTSUITE_ASAN=ON`), where all other

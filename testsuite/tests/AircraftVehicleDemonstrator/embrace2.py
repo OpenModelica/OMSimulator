@@ -1,8 +1,9 @@
 ## status: correct
-## linux: yes
-## ucrt64: no
-## win: no
-## mac: no
+## linux-x86_64: yes
+## windows-x86_64-mingw: no
+## windows-x86_64-msvc: no
+## macos-arm64: no
+## macos-x86_64: no
 ## asan: no
 ## the ECS_HW FMU reads memory that it freed itself (setlocale)
 

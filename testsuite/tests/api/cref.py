@@ -1,9 +1,10 @@
 ## status: correct
-## linux: yes
+## linux-x86_64: yes
 ## mingw32: yes
-## ucrt64: yes
-## win: yes
-## mac: yes
+## windows-x86_64-mingw: yes
+## windows-x86_64-msvc: yes
+## macos-arm64: yes
+## macos-x86_64: yes
 ## asan: yes
 
 from OMSimulator import CRef

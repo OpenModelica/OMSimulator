@@ -1,8 +1,9 @@
 ## status: correct
-## linux: yes
-## ucrt64: yes
-## win: no
-## mac: no
+## linux-x86_64: yes
+## windows-x86_64-mingw: yes
+## windows-x86_64-msvc: no
+## macos-arm64: no
+## macos-x86_64: no
 ## asan: no
 ## the FMUs this test loads leak memory inside their own binaries
 

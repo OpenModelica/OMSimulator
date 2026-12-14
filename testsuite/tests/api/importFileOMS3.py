@@ -1,8 +1,9 @@
 ## status: correct
-## linux: yes
-## ucrt64: yes
-## win: yes
-## mac: no
+## linux-x86_64: yes
+## windows-x86_64-mingw: yes
+## windows-x86_64-msvc: yes
+## macos-arm64: no
+## macos-x86_64: no
 ## asan: no
 
 # SSP files exported with the Python API are imported with the C API

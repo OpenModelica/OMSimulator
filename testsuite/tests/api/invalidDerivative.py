@@ -1,8 +1,9 @@
 ## status: correct
-## linux: yes
-## ucrt64: yes
-## win: yes
-## mac: yes
+## linux-x86_64: yes
+## windows-x86_64-mingw: yes
+## windows-x86_64-msvc: yes
+## macos-arm64: yes
+## macos-x86_64: yes
 ## asan: yes
 
 ## A derivative attribute that refers to no variable must give a clear error.

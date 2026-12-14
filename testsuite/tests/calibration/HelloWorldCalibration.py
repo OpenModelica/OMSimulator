@@ -1,8 +1,9 @@
 ## status: correct
-## linux: yes
-## ucrt64: no
-## win: no
-## mac: no
+## linux-x86_64: yes
+## windows-x86_64-mingw: no
+## windows-x86_64-msvc: no
+## macos-arm64: no
+## macos-x86_64: no
 
 ## Calibrates a and x_start of HelloWorld (der(x) = a*x, x(0) = x_start)
 ## against reference data x(t) = exp(-t), i.e., a = -1 and x_start = 1,

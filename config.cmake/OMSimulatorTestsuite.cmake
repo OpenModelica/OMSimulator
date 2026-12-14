@@ -23,11 +23,14 @@ set(OMS_TESTSUITE_TIMEOUT 600
 
 option(OMS_TESTSUITE_ASAN "Run the testsuite in AddressSanitizer mode" OFF)
 
-# Which platform the `## linux: yes` style directives are matched against. The
-# driver detects this itself; it only has to be set for a native Windows build
-# tested from an MSYS2 shell, which is indistinguishable from a MinGW one.
+# Which platform the `## linux-x86_64: yes` style directives are matched
+# against. The driver detects this itself; it only has to be set for a native
+# Windows build tested from an MSYS2 shell, which is indistinguishable from a
+# MinGW one.
 set(OMS_TESTSUITE_PLATFORM "" CACHE STRING "Platform the tests are enabled for")
-set_property(CACHE OMS_TESTSUITE_PLATFORM PROPERTY STRINGS "" linux mac win ucrt64)
+set_property(CACHE OMS_TESTSUITE_PLATFORM PROPERTY STRINGS ""
+             linux-x86_64 linux-arm64 macos-x86_64 macos-arm64
+             windows-x86_64-msvc windows-arm64-msvc windows-x86_64-mingw windows-arm64-mingw)
 
 set(OMS_TESTSUITE_EXTRA_ARGS "")
 if(OMS_TESTSUITE_ASAN)
