@@ -702,7 +702,7 @@ def shouldWeUpdateSubmodules() {
   return params.SUBMODULE_UPDATE
 }
 
-// Pull requests are built and tested on Windows by the "Windows and macOS"
+// Pull requests are built and tested on Windows by the "Windows"
 // GitHub Actions workflow. Jenkins still builds the Windows packages that get
 // uploaded to build.openmodelica.org.
 def shouldWeBuildWindows() {
