@@ -238,6 +238,6 @@ instantiated_model.delete()
 ## info:      default.limiter.u: 0.0
 ## info:      default.limiter.y: 0.0
 ## info:    Simulation
-## info:      default.limiter.u: -10.041439549286164
-## info:      default.limiter.y: -10.041439549286164
+## info:      default.limiter.u: -10.128543773135352
+## info:      default.limiter.y: -10.128543773135352
 ## endResult

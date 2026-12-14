@@ -104,6 +104,6 @@ instantiated_model.delete()
 ## info:    default.c.Int32_input: -3
 ## info:    default.c.Boolean_input: False
 ## info:    Final Statistics for 'model.root.cvodeSolver':
-##          NumSteps = 501 NumRhsEvals  = 502 NumLinSolvSetups = 26
-##          NumNonlinSolvIters = 501 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
+##          NumSteps = 500 NumRhsEvals  = 501 NumLinSolvSetups = 26
+##          NumNonlinSolvIters = 500 NumNonlinSolvConvFails = 0 NumErrTestFails = 0
 ## endResult

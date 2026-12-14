@@ -414,7 +414,7 @@ oms_status_enu_t oms::SystemWC::doStep()
         }
       }
       else if (whichStepIndex == 1)
-        updateInputs(eventGraph);
+        exchangeInputs(true);
       else if (whichStepIndex == 2)
         if (oms_status_ok != getInputAndOutput(eventGraph, inputVectEnd, outputVectEnd, mav_canGetAndSetStateFMUcomponents))
           return oms_status_error;
@@ -501,7 +501,7 @@ oms_status_enu_t oms::SystemWC::doStep()
       // updating the inputs is the only thing that can happen at a communication
       // point of a co-simulation, so only then a rhs needs to be emitted
       bool inputsChanged = false;
-      updateInputs(eventGraph, &inputsChanged);
+      exchangeInputs(true, &inputsChanged);
       if (isTopLevelSystem() && inputsChanged)
         getModel().emit(time, emitted);
 
@@ -613,7 +613,7 @@ oms_status_enu_t oms::SystemWC::doStep()
 
       if (masi < masiMax-1)
       {
-        updateInputs(eventGraph);
+        exchangeInputs(true);
         getInputs(eventGraph, inputVect2);
         inputDer.clear();
         for (int inputI=0; inputI<inputVect1.size(); ++inputI)
@@ -634,7 +634,7 @@ oms_status_enu_t oms::SystemWC::doStep()
           getModel().emit(time, false, &emitted);
         // see above: only a changed input introduces a discontinuity here
         bool inputsChanged = false;
-        updateInputs(eventGraph, &inputsChanged);
+        exchangeInputs(true, &inputsChanged);
         if (isTopLevelSystem() && inputsChanged)
           getModel().emit(time, emitted);
       }
@@ -650,8 +650,7 @@ oms_status_enu_t oms::SystemWC::stepUntil(double stopTime)
 {
   CallClock callClock(clock);
 
-  // set input derivatives
-  updateInputs(eventGraph);
+  exchangeInputs(false);
 
   ComRef modelName = this->getModel().getCref();
 
@@ -832,6 +831,67 @@ oms_status_enu_t oms::SystemWC::getInputAndOutput(oms::DirectedGraph& graph, std
   return oms_status_ok;
 }
 
+oms_status_enu_t oms::SystemWC::getConnectionValue(oms::DirectedGraph& graph, const scc_t& scc, size_t output, size_t input, SignalValue_t& value)
+{
+  const ComRef& outputName = graph.getNodes()[output].getName();
+  const oms_signal_type_enu_t type = graph.getNodes()[input].getType();
+
+  if (type == oms_signal_type_real)
+  {
+    if (oms_status_ok != getReal(outputName, value.realValue))
+      return oms_status_error;
+
+    // the factor and the linear transformation of a loop are not used by the loop solver either
+    if (!scc.thisIsALoop)
+    {
+      // By default, factor = 1.0. For example, mm to m will be (factor * value) => (10^-3 * value).
+      if (!scc.suppressUnitConversion)
+        value.realValue = scc.factor*value.realValue;
+
+      if (scc.linearTransformation.isSet)
+        value.realValue = scc.linearTransformation.factor*value.realValue + scc.linearTransformation.offset;
+    }
+    return oms_status_ok;
+  }
+  else if (type == oms_signal_type_integer || type == oms_signal_type_enum)
+    return getInteger(outputName, value.intValue);
+  else if (type == oms_signal_type_boolean)
+    return getBoolean(outputName, value.boolValue);
+
+  return logError_InternalError;
+}
+
+oms_status_enu_t oms::SystemWC::setConnectionValue(oms::DirectedGraph& graph, size_t input, const SignalValue_t& value, bool* changed)
+{
+  const ComRef& inputName = graph.getNodes()[input].getName();
+  const oms_signal_type_enu_t type = graph.getNodes()[input].getType();
+
+  if (type == oms_signal_type_real)
+  {
+    // only worth asking as long as no other connection reported a change already
+    double oldValue = 0.0;
+    if (changed && !*changed && oms_status_ok == getReal(inputName, oldValue) && oldValue != value.realValue)
+      *changed = true;
+    return setReal(inputName, value.realValue);
+  }
+  else if (type == oms_signal_type_integer || type == oms_signal_type_enum)
+  {
+    int oldValue = 0;
+    if (changed && !*changed && oms_status_ok == getInteger(inputName, oldValue) && oldValue != value.intValue)
+      *changed = true;
+    return setInteger(inputName, value.intValue);
+  }
+  else if (type == oms_signal_type_boolean)
+  {
+    bool oldValue = false;
+    if (changed && !*changed && oms_status_ok == getBoolean(inputName, oldValue) && oldValue != value.boolValue)
+      *changed = true;
+    return setBoolean(inputName, value.boolValue);
+  }
+
+  return logError_InternalError;
+}
+
 oms_status_enu_t oms::SystemWC::updateInputs(oms::DirectedGraph& graph, bool* changed)
 {
   CallClock callClock(clock);
@@ -852,73 +912,11 @@ oms_status_enu_t oms::SystemWC::updateInputs(oms::DirectedGraph& graph, bool* ch
       size_t output = sortedConnections[i].connections[0].first;
       size_t input = sortedConnections[i].connections[0].second;
 
-      if (graph.getNodes()[input].getType() == oms_signal_type_real)
-      {
-        double value = 0.0;
-        if (oms_status_ok != getReal(graph.getNodes()[output].getName(), value)) return oms_status_error;
-
-        // Check for unit conversion and suppressUnitConversion. Set the value multiplied by factor.
-        // By default, factor = 1.0. For example, mm to m will be (factor * value) => (10^-3 * value).
-        if (sortedConnections[i].suppressUnitConversion)
-          value = value;
-        else
-          value = sortedConnections[i].factor*value;
-
-        // Check for linear transformation. Set the value multiplied by factor and added by offset i.e. (factor * value + offset).
-        if (sortedConnections[i].linearTransformation.isSet)
-          value = sortedConnections[i].linearTransformation.factor*value + sortedConnections[i].linearTransformation.offset;
-
-        // only worth asking as long as no other connection reported a change already
-        if (changed && !*changed)
-        {
-          double oldValue = 0.0;
-          if (oms_status_ok == getReal(graph.getNodes()[input].getName(), oldValue) && oldValue != value)
-            *changed = true;
-        }
-
-        if (oms_status_ok != setReal(graph.getNodes()[input].getName(), value)) return oms_status_error;
-
-        // derivatives
-        if (Flags::InputExtrapolation() && getModel().validState(oms_modelState_simulation))
-        {
-          SignalDerivative der;
-          if (oms_status_ok == getRealOutputDerivative(graph.getNodes()[output].getName(), der))
-          {
-            //logInfo(graph.getNodes()[output].getName() + " -> " + graph.getNodes()[input].getName() + ": " + std::string(der));
-            if (oms_status_ok != setRealInputDerivative(graph.getNodes()[input].getName(), der)) return oms_status_error;
-          }
-        }
-      }
-      else if (graph.getNodes()[input].getType() == oms_signal_type_integer || graph.getNodes()[input].getType() == oms_signal_type_enum)
-      {
-        int value = 0.0;
-        if (oms_status_ok != getInteger(graph.getNodes()[output].getName(), value)) return oms_status_error;
-
-        if (changed && !*changed)
-        {
-          int oldValue = 0;
-          if (oms_status_ok == getInteger(graph.getNodes()[input].getName(), oldValue) && oldValue != value)
-            *changed = true;
-        }
-
-        if (oms_status_ok != setInteger(graph.getNodes()[input].getName(), value)) return oms_status_error;
-      }
-      else if (graph.getNodes()[input].getType() == oms_signal_type_boolean)
-      {
-        bool value = 0.0;
-        if (oms_status_ok != getBoolean(graph.getNodes()[output].getName(), value)) return oms_status_error;
-
-        if (changed && !*changed)
-        {
-          bool oldValue = false;
-          if (oms_status_ok == getBoolean(graph.getNodes()[input].getName(), oldValue) && oldValue != value)
-            *changed = true;
-        }
-
-        if (oms_status_ok != setBoolean(graph.getNodes()[input].getName(), value)) return oms_status_error;
-      }
-      else
-        return logError_InternalError;
+      SignalValue_t value;
+      if (oms_status_ok != getConnectionValue(graph, sortedConnections[i], output, input, value))
+        return oms_status_error;
+      if (oms_status_ok != setConnectionValue(graph, input, value, changed))
+        return oms_status_error;
     }
     else
     {
@@ -935,6 +933,110 @@ oms_status_enu_t oms::SystemWC::updateInputs(oms::DirectedGraph& graph, bool* ch
         *changed = true;
     }
   }
+  return oms_status_ok;
+}
+
+oms_status_enu_t oms::SystemWC::exchangeInputs(bool afterStep, bool* changed)
+{
+  CallClock callClock(clock);
+  oms_status_enu_t status;
+  int loopNum = 0;
+
+  if (changed)
+    *changed = false;
+
+  const std::vector<scc_t>& sortedConnections = eventGraph.getSortedConnections();
+  updateAlgebraicLoops(sortedConnections, eventGraph);
+
+  auto isComponentOutput = [&](size_t output) {
+    ComRef tail(eventGraph.getNodes()[output].getName());
+    return getComponents().count(tail.pop_front()) > 0;
+  };
+
+  struct Exchange
+  {
+    SignalValue_t value;
+    bool hasDerivative = false;
+    SignalDerivative derivative;
+  };
+
+  // FMI 2.0 does not allow to get values of a co-simulation FMU after an input
+  // was set and before the next doStep (section 4.2.4). Thus, all outputs of
+  // components are read before any input is set. Before a step, they were
+  // already given to the inputs.
+  std::vector<std::vector<Exchange>> componentOutputs(sortedConnections.size());
+  for (size_t i = 0; afterStep && i < sortedConnections.size(); i++)
+  {
+    componentOutputs[i].resize(sortedConnections[i].connections.size());
+    for (size_t j = 0; j < sortedConnections[i].connections.size(); j++)
+    {
+      size_t output = sortedConnections[i].connections[j].first;
+      size_t input = sortedConnections[i].connections[j].second;
+      if (!isComponentOutput(output))
+        continue;
+
+      Exchange& exchange = componentOutputs[i][j];
+      if (oms_status_ok != getConnectionValue(eventGraph, sortedConnections[i], output, input, exchange.value))
+        return oms_status_error;
+      if (Flags::InputExtrapolation() && eventGraph.getNodes()[input].getType() == oms_signal_type_real)
+        exchange.hasDerivative = (oms_status_ok == getRealOutputDerivative(eventGraph.getNodes()[output].getName(), exchange.derivative));
+    }
+  }
+
+  for (size_t i = 0; i < sortedConnections.size(); i++)
+  {
+    const scc_t& scc = sortedConnections[i];
+    // a loop through a component is cut by reading its outputs first
+    bool solveLoop = scc.thisIsALoop;
+    for (const auto& connection : scc.connections)
+      if (isComponentOutput(connection.first))
+        solveLoop = false;
+
+    if (solveLoop)
+    {
+      status = solveAlgLoop(eventGraph, loopNum++);
+      if (oms_status_ok != status)
+      {
+        forceLoopsToBeUpdated();
+        return status;
+      }
+
+      // the loop solver sets the inputs itself, so assume it changed something
+      if (changed)
+        *changed = true;
+      continue;
+    }
+    if (scc.thisIsALoop)
+      loopNum++;
+
+    for (size_t j = 0; j < scc.connections.size(); j++)
+    {
+      size_t output = scc.connections[j].first;
+      size_t input = scc.connections[j].second;
+
+      Exchange exchange;
+      if (isComponentOutput(output))
+      {
+        if (!afterStep)
+          continue;
+        exchange = componentOutputs[i][j];
+      }
+      else
+      {
+        if (oms_status_ok != getConnectionValue(eventGraph, scc, output, input, exchange.value))
+          return oms_status_error;
+        if (Flags::InputExtrapolation() && eventGraph.getNodes()[input].getType() == oms_signal_type_real)
+          exchange.hasDerivative = (oms_status_ok == getRealOutputDerivative(eventGraph.getNodes()[output].getName(), exchange.derivative));
+      }
+
+      if (oms_status_ok != setConnectionValue(eventGraph, input, exchange.value, changed))
+        return oms_status_error;
+      if (exchange.hasDerivative)
+        if (oms_status_ok != setRealInputDerivative(eventGraph.getNodes()[input].getName(), exchange.derivative))
+          return oms_status_error;
+    }
+  }
+
   return oms_status_ok;
 }
 

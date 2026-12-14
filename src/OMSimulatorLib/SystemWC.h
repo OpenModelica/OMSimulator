@@ -73,6 +73,8 @@ namespace oms
     oms_status_enu_t getInputAndOutput(DirectedGraph& graph, std::vector<double>& inputVect,std::vector<double>& outputVect,std::map<ComRef, Component*> FMUcomponents);
     /// \param changed  optional, set to true if any input value actually changed
     oms_status_enu_t updateInputs(DirectedGraph& graph, bool* changed = nullptr);
+    /// \param afterStep  false: do not update the connections from outputs of components
+    oms_status_enu_t exchangeInputs(bool afterStep, bool* changed = nullptr);
 
     oms_status_enu_t getRealOutputDerivative(const ComRef& cref, SignalDerivative& der);
     oms_status_enu_t setRealInputDerivative(const ComRef& cref, const SignalDerivative& der);
@@ -83,6 +85,9 @@ namespace oms
 
   protected:
     SystemWC(const ComRef& cref, Model* parentModel, System* parentSystem);
+
+    oms_status_enu_t getConnectionValue(DirectedGraph& graph, const scc_t& scc, size_t output, size_t input, SignalValue_t& value);
+    oms_status_enu_t setConnectionValue(DirectedGraph& graph, size_t input, const SignalValue_t& value, bool* changed);
 
     // stop the compiler generating methods copying the object
     SystemWC(SystemWC const& copy);            ///< not implemented
