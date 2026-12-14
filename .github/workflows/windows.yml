@@ -59,6 +59,7 @@ jobs:
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-python-lxml
 
+      # AircraftVehicleDemonstrator alone takes 400 s or more on these runners.
       - name: Configure
         env:
           CC: ${{ matrix.cc }}
@@ -67,7 +68,8 @@ jobs:
           cmake -S . -B build/ -G "MSYS Makefiles" \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=install/ \
-            -DOMS_ENABLE_TESTSUITE:BOOL=${{ matrix.test && 'ON' || 'OFF' }}
+            -DOMS_ENABLE_TESTSUITE:BOOL=${{ matrix.test && 'ON' || 'OFF' }} \
+            -DOMS_TESTSUITE_TIMEOUT=1200
 
       - name: Build
         run: cmake --build build/ --parallel $(nproc) --target install
