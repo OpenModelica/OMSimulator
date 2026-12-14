@@ -111,10 +111,6 @@ jobs:
       - name: Build
         run: cmake --build build/ --config Release --parallel $env:NUMBER_OF_PROCESSORS --target install
 
-      - name: Check the installation
-        shell: cmd
-        run: call install\bin\OMSimulator.bat --version
-
       - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: UCRT64
@@ -126,6 +122,12 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-python-lxml
+
+      # OMSimulator.bat runs the first python on PATH, which has to have lxml:
+      # the UCRT64 one from above, not the runner's own.
+      - name: Check the installation
+        shell: msys2 {0}
+        run: cmd //c 'install\bin\OMSimulator.bat --version'
 
       - name: Run testsuite
         shell: msys2 {0}
