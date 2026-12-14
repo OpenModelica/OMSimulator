@@ -1,22 +1,27 @@
 name: Linux
 
-# The Linux stages of the Jenkinsfile, with the same images and steps, to
-# compare their run times with Jenkins. Builds are cold, without ccache.
+# Builds and tests on Linux with the build-deps images of OpenModelica. The
+# packages and the documentation are kept as artifacts, which the Jenkinsfile
+# uploads to build.openmodelica.org and openmodelica.org.
 
 on:
   push:
     branches: [master, 'maintenance/**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
+# A newer push to the same PR makes the running jobs pointless. On branches
+# and tags every commit has to finish: the Jenkinsfile uploads its packages.
 concurrency:
-  group: linux-${{ github.ref }}
-  cancel-in-progress: true
+  group: linux-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  # The packages are kept also when tests fail, as before in Jenkins.
   # linux64-noble: build, testsuite, documentation and the tarball.
   noble:
     name: linux64-noble
@@ -40,18 +45,31 @@ jobs:
           cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/
           cmake --build build/ --parallel $(nproc) --target install
 
-      - name: Run testsuite
-        run: |
-          cmake -S . -B build-testsuite/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON
-          ctest --test-dir build-testsuite/ -j$(nproc) --output-on-failure --output-junit ctest-result.xml
-
+      - uses: ./.github/actions/version
       - name: Package
-        run: (cd install/ && tar czf ../OMSimulator-linux-amd64.tar.gz *)
+        run: (cd install/ && tar czf "../OMSimulator-linux-amd64-$OMS_VERSION.tar.gz" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: linux-amd64
+          path: OMSimulator-linux-amd64-*.tar.gz
+          compression-level: 0
+          retention-days: 14
 
       - name: Build documentation
         run: |
           cmake --build build/ --target install-docs
-          (cd install/share/doc && zip -qr ../../../OMSimulator-doc.zip *)
+          (cd install/share/doc && zip -qr "../../../OMSimulator-doc-$OMS_VERSION.zip" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: doc
+          path: OMSimulator-doc-*.zip
+          compression-level: 0
+          retention-days: 14
+
+      - name: Run testsuite
+        run: |
+          cmake -S . -B build-testsuite/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON
+          ctest --test-dir build-testsuite/ -j$(nproc) --output-on-failure --output-junit ctest-result.xml
 
   # linux64-jammy: build and the tarball.
   jammy:
@@ -76,8 +94,15 @@ jobs:
           cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/
           cmake --build build/ --parallel $(nproc) --target install
 
+      - uses: ./.github/actions/version
       - name: Package
-        run: (cd install/ && tar czf ../OMSimulator-linux-jammy-amd64.tar.gz *)
+        run: (cd install/ && tar czf "../OMSimulator-linux-jammy-amd64-$OMS_VERSION.tar.gz" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: linux-jammy-amd64
+          path: OMSimulator-linux-jammy-amd64-*.tar.gz
+          compression-level: 0
+          retention-days: 14
 
   # alpine: build only. JavaScript actions such as checkout don't run in
   # Alpine (musl) containers, so the build runs with docker run.

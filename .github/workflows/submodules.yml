@@ -1,0 +1,34 @@
+name: Submodules
+
+# A pull request that changes the 3rdParty submodule is often a mistake. It
+# needs the "CI/Update Submodules" label.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'CI/Update Submodules') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Compare 3rdParty with the base branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base=$(git ls-tree "$BASE_SHA" 3rdParty)
+          head=$(git ls-tree HEAD 3rdParty)
+          if [ "$base" != "$head" ]; then
+            echo "::error::This pull request changes the 3rdParty submodule. If that is intended, add the label 'CI/Update Submodules'."
+            echo "base: $base"
+            echo "head: $head"
+            exit 1
+          fi

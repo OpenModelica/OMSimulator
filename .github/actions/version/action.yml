@@ -1,0 +1,12 @@
+name: OMSimulator version
+description: >-
+  Sets OMS_VERSION, e.g. v3.0.0.post257-gd1a0a81, the way CMake and the
+  Jenkinsfile compute it. Needs a checkout with the tags (fetch-depth: 0).
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        version=$(git describe --tags --abbrev=7 --match='v*.*' --exclude='*-dev' | sed 's/-/.post/')
+        echo "OMSimulator version: $version"
+        echo "OMS_VERSION=$version" >> "$GITHUB_ENV"

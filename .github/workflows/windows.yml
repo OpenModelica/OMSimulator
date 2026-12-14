@@ -3,13 +3,15 @@ name: Windows
 on:
   push:
     branches: [master, 'maintenance/**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
-# A newer push to the same PR makes the running jobs pointless.
+# A newer push to the same PR makes the running jobs pointless. On branches
+# and tags every commit has to finish: the Jenkinsfile uploads its packages.
 concurrency:
-  group: windows-${{ github.ref }}
-  cancel-in-progress: true
+  group: windows-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -73,19 +75,26 @@ jobs:
       - name: Check the installation
         run: ./install/bin/OMSimulator --version
 
+      # The package that the Jenkinsfile uploads to build.openmodelica.org, also
+      # when tests fail, as before.
+      - uses: ./.github/actions/version
+        if: matrix.test
+      - name: Package
+        if: matrix.test
+        run: (cd install/ && zip -qr "../OMSimulator-mingw-ucrt64-$OMS_VERSION.zip" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: matrix.test
+        with:
+          name: mingw-ucrt64
+          path: OMSimulator-mingw-ucrt64-*.zip
+          compression-level: 0
+          retention-days: 14
+
       - name: Run testsuite
         if: matrix.test
         run: |
           ctest --test-dir build/ --parallel $(nproc) \
             --output-on-failure --output-junit ctest-result.xml
-
-      - name: Archive install tree
-        if: matrix.test
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: OMSimulator-mingw-ucrt64
-          path: install/
-          retention-days: 7
 
   # Native Windows build with Visual Studio. The testsuite is driven from an
   # MSYS2 shell, which builds omc-diff and provides Python, but it exercises
@@ -125,6 +134,17 @@ jobs:
         shell: msys2 {0}
         run: cmd //c 'install\bin\OMSimulator.bat --version'
 
+      - uses: ./.github/actions/version
+      - name: Package
+        shell: msys2 {0}
+        run: (cd install/ && zip -qr "../OMSimulator-win64-$OMS_VERSION.zip" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: win-msvc64
+          path: OMSimulator-win64-*.zip
+          compression-level: 0
+          retention-days: 14
+
       - name: Run testsuite
         shell: msys2 {0}
         run: |
@@ -135,10 +155,3 @@ jobs:
             -DOMS_TESTSUITE_PLATFORM=windows-x86_64-msvc
           ctest --test-dir build-testsuite/ --parallel $(nproc) \
             --output-on-failure --output-junit ctest-result.xml
-
-      - name: Archive install tree
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: OMSimulator-win64
-          path: install/
-          retention-days: 7
