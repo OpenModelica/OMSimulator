@@ -2,13 +2,12 @@
  * Jenkinsfile only publishes what those workflows built, with the credentials
  * that Jenkins holds:
  *
- * - the packages to build.openmodelica.org/omsimulator: nightly/ for master,
- *   maintenance/* and tags, experimental/pr-<n>/ for pull requests with the
- *   "CI/Upload Artifacts" label,
- * - the documentation to openmodelica.org, for master, maintenance/* and tags,
+ * - for master, maintenance/* and tags: the packages to
+ *   build.openmodelica.org/omsimulator/nightly and the documentation to
+ *   openmodelica.org,
  * - the pip package to PyPI, by hand with PYPI_RELEASE.
  *
- * Other pull requests do nothing here.
+ * Pull requests do nothing here.
  */
 pipeline {
   agent none
@@ -16,7 +15,6 @@ pipeline {
     buildDiscarder(logRotator(numToKeepStr: "100", artifactNumToKeepStr: "5"))
   }
   parameters {
-    booleanParam(name: 'UPLOAD_BUILD_OPENMODELICA', defaultValue: false, description: 'On a pull request: upload its packages to build.openmodelica.org/omsimulator/experimental/pr-<n>. The "CI/Upload Artifacts" label does the same.')
     booleanParam(name: 'PYPI_RELEASE', defaultValue: false, description: 'Only upload the pip package of this master commit to PyPI. Its binaries must already be on build.openmodelica.org.')
   }
   stages {
@@ -44,18 +42,12 @@ pipeline {
 
     stage('upload') {
       when {
-        not {
-          expression { return params.PYPI_RELEASE }
-        }
+        expression { return !params.PYPI_RELEASE && shouldWeUpload() }
         beforeAgent true
       }
       parallel {
 
         stage('upload-doc') {
-          when {
-            expression { return shouldWeUploadDocs() }
-            beforeAgent true
-          }
           agent {
             docker {
               image 'docker.openmodelica.org/build-deps:ubuntu-24.04-omsimulator'
@@ -87,13 +79,6 @@ pipeline {
         }
 
         stage('upload-artifacts') {
-          when {
-            expression { return shouldWeUploadArtifacts() }
-            beforeAgent true
-          }
-          environment {
-            DEPLOYMENT_PREFIX = getDeploymentPrefix()
-          }
           agent {
             docker {
               image 'docker.openmodelica.org/build-deps:ubuntu-24.04-omsimulator'
@@ -111,19 +96,19 @@ pipeline {
                   configName: 'OMSimulator',
                   transfers: [
                     sshTransfer(
-                      remoteDirectory: "${DEPLOYMENT_PREFIX}linux-amd64/",
+                      remoteDirectory: "nightly/linux-amd64/",
                       sourceFiles: 'OMSimulator-linux-amd64-*.tar.gz'),
                     sshTransfer(
-                      remoteDirectory: "${DEPLOYMENT_PREFIX}linux-jammy-amd64/",
+                      remoteDirectory: "nightly/linux-jammy-amd64/",
                       sourceFiles: 'OMSimulator-linux-jammy-amd64-*.tar.gz'),
                     sshTransfer(
-                      remoteDirectory: "${DEPLOYMENT_PREFIX}win-mingw-ucrt64/",
+                      remoteDirectory: "nightly/win-mingw-ucrt64/",
                       sourceFiles: 'OMSimulator-mingw-ucrt64-*.zip'),
                     sshTransfer(
-                      remoteDirectory: "${DEPLOYMENT_PREFIX}win-msvc64/",
+                      remoteDirectory: "nightly/win-msvc64/",
                       sourceFiles: 'OMSimulator-win64-*.zip'),
                     sshTransfer(
-                      remoteDirectory: "${DEPLOYMENT_PREFIX}osx/",
+                      remoteDirectory: "nightly/osx/",
                       sourceFiles: 'OMSimulator-osx-*.zip')
                   ]
                 )
@@ -212,15 +197,14 @@ void writeVersionFile() {
   writeFile file: 'version.txt', text: "${env.OMS_VERSION}\n"
 }
 
-/* Download artifacts of the GitHub Actions runs of this commit into the
- * workspace: of the push runs for a branch or tag, of the pull_request runs
- * for a pull request. Waits until the runs of the workflows that make them
- * have finished.
+/* Download artifacts of the GitHub Actions push runs of this commit into the
+ * workspace. Waits until the runs of the workflows that make them have
+ * finished.
  */
 void fetchGitHubArtifacts(List names) {
   writeFile file: 'fetch-github-artifacts.py', text: fetchGitHubArtifactsScript()
   withCredentials([string(credentialsId: 'OMSimulator-github-actions-read', variable: 'GITHUB_TOKEN')]) {
-    withEnv(["OMS_ARTIFACTS=${names.join(' ')}", "OMS_COMMIT=${env.GIT_COMMIT}", "OMS_PR=${env.CHANGE_ID ?: ''}"]) {
+    withEnv(["OMS_ARTIFACTS=${names.join(' ')}", "OMS_COMMIT=${env.GIT_COMMIT}"]) {
       sh 'python3 fetch-github-artifacts.py'
     }
   }
@@ -270,12 +254,8 @@ def download(url):
   with urllib.request.urlopen(location, timeout=600) as response:
     return response.read()
 
-if os.environ.get("OMS_PR"):
-  sha = api("/pulls/" + os.environ["OMS_PR"])["head"]["sha"]
-  event = "pull_request"
-else:
-  sha = os.environ["OMS_COMMIT"]
-  event = "push"
+sha = os.environ["OMS_COMMIT"]
+event = "push"
 
 def finished_run(workflow):
   deadline = time.time() + TIMEOUT
@@ -309,25 +289,7 @@ def isPR() {
   return env.CHANGE_ID ? true : false
 }
 
-def getDeploymentPrefix() {
-  if (isPR()) {
-    return "experimental/pr-${env.CHANGE_ID}/"
-  }
-  return "nightly/"
-}
-
 // The GitHub workflows run on pushes to these branches and on tags.
-def isReleaseBranchOrTag() {
-  return env.TAG_NAME || env.BRANCH_NAME == 'master' || env.BRANCH_NAME?.startsWith('maintenance/')
-}
-
-def shouldWeUploadDocs() {
-  return !isPR() && isReleaseBranchOrTag()
-}
-
-def shouldWeUploadArtifacts() {
-  if (isPR()) {
-    return pullRequest.labels.contains("CI/Upload Artifacts") || params.UPLOAD_BUILD_OPENMODELICA
-  }
-  return isReleaseBranchOrTag()
+def shouldWeUpload() {
+  return !isPR() && (env.TAG_NAME || env.BRANCH_NAME == 'master' || env.BRANCH_NAME?.startsWith('maintenance/'))
 }
