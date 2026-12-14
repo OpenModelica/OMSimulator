@@ -58,6 +58,6 @@ instantiated_model.delete()
 ## info:      default.system1.x1: 0.0
 ## info:      default.system2.x2: 0.5
 ## info:    Simulation
-## info:      default.system1.x1: 0.051412690223479836
-## info:      default.system2.x2: 0.031858470461315964
+## info:      default.system1.x1: 0.051608291577407144
+## info:      default.system2.x2: 0.03197967166966328
 ## endResult

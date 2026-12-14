@@ -1,6 +1,7 @@
 oms_add_test(
   AlgLoopDiscrete1.py
   CrossUnitConnection1.py
+  CSExchangeOrder1.py
   CrossUnitDiscreteInput1.py
   CrossUnitDiscreteInput2.py
   CrossUnitDiscreteInput3.py
