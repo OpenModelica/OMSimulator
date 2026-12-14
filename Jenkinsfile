@@ -183,6 +183,10 @@ pipeline {
 
 
         stage('mingw-ucrt64-gcc') {
+          when {
+            expression { return shouldWeBuildWindows() }
+            beforeAgent true
+          }
           stages {
             stage('build-mingw-ucrt64-gcc') {
               agent {
@@ -256,6 +260,10 @@ EXIT /b 1
         }
 
         stage('mingw-ucrt64-clang') {
+          when {
+            expression { return shouldWeBuildWindows() }
+            beforeAgent true
+          }
           agent {
             label 'omsimulator-windows'
           }
@@ -274,6 +282,10 @@ EXIT /b 1
 
 
         stage('msvc64') {
+          when {
+            expression { return shouldWeBuildWindows() }
+            beforeAgent true
+          }
           stages {
             stage('build-msvc64') {
               agent {
@@ -435,8 +447,6 @@ EXIT /b 1
           steps {
             unstash name: 'amd64-zip'         // includes: "OMSimulator-linux-amd64-*.tar.gz"
             unstash name: 'jammy-amd64-zip'   // includes: "OMSimulator-linux-jammy-amd64-*.tar.gz"
-            unstash name: 'mingw-ucrt64-zip'  // includes: "OMSimulator-mingw-ucrt64-*.zip"
-            unstash name: 'win64-zip'         // includes: "OMSimulator-win64-*.zip"
 
             script {
               def transfers = [
@@ -445,14 +455,19 @@ EXIT /b 1
                   sourceFiles: 'OMSimulator-linux-amd64-*.tar.gz'),
                 sshTransfer(
                   remoteDirectory: "${DEPLOYMENT_PREFIX}linux-jammy-amd64/",
-                  sourceFiles: 'OMSimulator-linux-jammy-amd64-*.tar.gz'),
-                sshTransfer(
+                  sourceFiles: 'OMSimulator-linux-jammy-amd64-*.tar.gz')
+              ]
+              // The Windows stages are skipped when shouldWeBuildWindows() is false.
+              if (shouldWeBuildWindows()) {
+                unstash name: 'mingw-ucrt64-zip'  // includes: "OMSimulator-mingw-ucrt64-*.zip"
+                unstash name: 'win64-zip'         // includes: "OMSimulator-win64-*.zip"
+                transfers << sshTransfer(
                   remoteDirectory: "${DEPLOYMENT_PREFIX}win-mingw-ucrt64/",
-                  sourceFiles: 'OMSimulator-mingw-ucrt64-*.zip'),
-                sshTransfer(
+                  sourceFiles: 'OMSimulator-mingw-ucrt64-*.zip')
+                transfers << sshTransfer(
                   remoteDirectory: "${DEPLOYMENT_PREFIX}win-msvc64/",
                   sourceFiles: 'OMSimulator-win64-*.zip')
-              ]
+              }
               // The arm64-macOS stage is skipped when shouldWeBuildMacOSArm64() is false.
               if (shouldWeBuildMacOSArm64()) {
                 unstash name: 'osx-zip'       // includes: "OMSimulator-osx-*.zip"
@@ -461,7 +476,7 @@ EXIT /b 1
                   sourceFiles: 'OMSimulator-osx-*.zip')
               }
 
-              sh "ls *.zip *.tar.gz"
+              sh "ls OMSimulator-*"
 
               sshPublisher (
                 publishers: [
@@ -685,6 +700,13 @@ def shouldWeUpdateSubmodules() {
     }
   }
   return params.SUBMODULE_UPDATE
+}
+
+// Pull requests are built and tested on Windows by the "Windows and macOS"
+// GitHub Actions workflow. Jenkins still builds the Windows packages that get
+// uploaded to build.openmodelica.org.
+def shouldWeBuildWindows() {
+  return !isPR()
 }
 
 def shouldWeBuildMacOSArm64() {
