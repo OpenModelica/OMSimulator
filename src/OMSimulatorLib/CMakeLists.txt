@@ -134,6 +134,13 @@ target_link_libraries(OMSimulatorLib
                           oms::3rd::xerces
                           oms::3rd::libzip)
 
+# Vendored xerces' IconvGNU transcoder needs libiconv with GNU libiconv
+# headers (conda): link it explicitly for the DT_NEEDED entry.
+find_package(Iconv QUIET)
+if(Iconv_FOUND)
+  target_link_libraries(OMSimulatorLib PUBLIC Iconv::Iconv)
+endif()
+
 target_link_libraries(OMSimulatorLib PUBLIC ${CMAKE_DL_LIBS} ${CMAKE_THREAD_LIBS_INIT})
 
 if(MINGW)
@@ -173,6 +180,10 @@ target_link_libraries(OMSimulatorLib_static
 target_link_libraries(OMSimulatorLib_static PRIVATE dcplib)
 
 target_link_libraries(OMSimulatorLib_static PUBLIC ${CMAKE_DL_LIBS} ${CMAKE_THREAD_LIBS_INIT})
+
+if(Iconv_FOUND)
+  target_link_libraries(OMSimulatorLib_static PUBLIC Iconv::Iconv)
+endif()
 
 if(WIN32)
   target_link_libraries(OMSimulatorLib_static PUBLIC ws2_32)
