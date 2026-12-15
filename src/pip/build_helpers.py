@@ -107,7 +107,9 @@ class OMSInstaller(build_py):
     else:
       raise Exception("Platform not supported for {} ".format(sysconfig.get_platform()))
 
-    response = requests.get(url, verify=False)
+    # The archive becomes the installed package, so the certificate of the server must be
+    # checked (the default of requests): never pass verify=False here.
+    response = requests.get(url)
     if response.status_code != 200:
       raise Exception(f"Failed to download {url}")
 
