@@ -6,12 +6,11 @@ pipeline {
   }
   parameters {
     booleanParam(name: 'MACOS_ARM64', defaultValue: false, description: 'Build with macOS-arm64 (M1 mac).')
-    string(name: 'CTEST_FLAGS', defaultValue: '', description: 'Extra flags passed to ctest, e.g. -R api')
     booleanParam(name: 'PYPI_RELEASE', defaultValue: false, description: 'Only upload the pip package of this master commit to PyPI, without build and tests. Its binaries must already be on build.openmodelica.org.')
   }
-  // Pull requests are built and tested by the GitHub Actions workflows
-  // (.github/workflows/). Jenkins runs no stage for them: it builds, tests and
-  // uploads only branches and tags.
+  // The GitHub Actions workflows (.github/workflows/) build and test pull
+  // requests and master. Jenkins runs no stage for pull requests: for branches
+  // and tags it only builds the packages and the documentation it uploads.
   stages {
     stage('version') {
       when {
@@ -49,46 +48,6 @@ pipeline {
         beforeAgent true
       }
       parallel {
-        stage('linux64-resolute-asan') {
-          stages {
-            stage('build-asan') {
-              agent {
-                docker {
-                  image 'docker.openmodelica.org/build-deps:ubuntu-26.04-omsimulator'
-                  label 'linux'
-                  alwaysPull true
-                }
-              }
-              environment {
-                HOME = "/tmp/"
-              }
-              steps {
-                buildOMS('-DASAN=ON')
-                stash name: 'asan', includes: "install/**"
-              }
-            }
-            stage('test-asan') {
-              agent {
-                docker {
-                  image 'docker.openmodelica.org/build-deps:ubuntu-26.04-omsimulator'
-                  label 'linux'
-                  alwaysPull true
-                  args "--cap-add SYS_PTRACE --privileged " + // Needed for ASAN
-                       "--oom-kill-disable -m 1024m --memory-swap 1024m" // Needed for ASAN
-                }
-              }
-              environment {
-                // omc-diff is compiled here, and ccache needs a writable home.
-                HOME = "/tmp/"
-              }
-              steps {
-                unstash name: 'asan'
-                runCTest(true)
-                junit 'build-testsuite/ctest-result.xml'
-              }
-            }
-          }
-        }
         stage('linux64-noble') {
           agent {
             docker {
@@ -103,9 +62,6 @@ pipeline {
           }
           steps {
             buildOMS()
-
-            runCTest()
-            junit 'build-testsuite/ctest-result.xml'
 
             sh "(cd install/ && tar czf '../OMSimulator-linux-amd64-${env.OMS_VERSION}.tar.gz' *)"
 
@@ -136,22 +92,6 @@ pipeline {
             stash name: 'jammy-amd64-zip', includes: "OMSimulator-linux-jammy-amd64-*.tar.gz"
           }
         }
-        stage('alpine') {
-          agent {
-            docker {
-              image 'docker.openmodelica.org/build-deps:alpine-3.24-omsimulator'
-              label 'linux'
-              alwaysPull true
-            }
-          }
-          environment {
-            HOME = "/tmp/"
-          }
-          steps {
-            buildOMS()
-          }
-        }
-
         stage('arm64-macOS') {
           when {
             expression { return shouldWeBuildMacOSArm64() }
@@ -176,121 +116,59 @@ pipeline {
             stash name: 'osx-zip', includes: "OMSimulator-osx-*.zip"
           }
         }
-
-
         stage('mingw-ucrt64-gcc') {
-          stages {
-            stage('build-mingw-ucrt64-gcc') {
-              agent {
-                label 'omsimulator-windows'
-              }
-              environment {
-                PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
-                OMDEV = "/c/OMDevUCRT"
-                CC = "gcc"
-                CXX = "g++"
-                MSYSTEM = "UCRT64"
-                VERBOSE = '1'
-              }
-              steps {
-                bat 'hostname'
-
-                buildOMS()
-
-                writeFile file: "buildZip64.sh", text: """#!/bin/sh
-                set -x -e
-                export PATH="/c/Program Files/TortoiseSVN/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
-                cd "${env.WORKSPACE}/install/"
-                zip -r "../OMSimulator-mingw-ucrt64-${env.OMS_VERSION}.zip" *
-                """
-
-                bat """
-                C:\\OMDevUCRT\\tools\\msys\\usr\\bin\\sh --login -i '${env.WORKSPACE}/buildZip64.sh'
-                """
-
-                archiveArtifacts "OMSimulator-mingw-ucrt64-*.zip"
-                stash name: 'mingw-ucrt64-zip', includes: "OMSimulator-mingw-ucrt64-*.zip"
-                stash name: 'mingw-ucrt64-install', includes: "install/**"
-              }
-            }
-            stage('test-mingw-ucrt64-gcc') {
-              agent {
-                label 'omsimulator-windows'
-              }
-              environment {
-                PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
-                OMDEV = "/c/OMDevUCRT"
-                MSYSTEM = "UCRT64"
-              }
-              steps {
-                unstash name: 'mingw-ucrt64-install'
-
-                bat 'hostname'
-                writeVersionFile()
-                writeFile file: "testMinGWUCRT64-install.sh", text:"""#!/bin/sh
-set -x -e
-cd "${env.WORKSPACE}"
-export PATH="/c/Program Files/TortoiseSVN/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
-cmake -S . -B build-testsuite/ -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON
-ctest --test-dir build-testsuite/ -j\$(nproc) --output-on-failure --output-junit ctest-result.xml ${params.CTEST_FLAGS} || true
-test -f build-testsuite/ctest-result.xml
-"""
-                bat """
-If Defined LOCALAPPDATA (echo LOCALAPPDATA: %LOCALAPPDATA%) Else (Set "LOCALAPPDATA=C:\\Users\\OpenModelica\\AppData\\Local")
-set PATH=C:\\OMDevUCRT\\bin\\cmake\\bin\\;%PATH%
-C:\\OMDevUCRT\\tools\\msys\\usr\\bin\\sh --login -i '${env.WORKSPACE}/testMinGWUCRT64-install.sh'
-EXIT /b 0
-:fail
-ECHO Something went wrong!
-EXIT /b 1
-"""
-
-                junit 'build-testsuite/ctest-result.xml'
-              }
-            }
-          }
-        }
-
-        stage('mingw-ucrt64-clang') {
           agent {
             label 'omsimulator-windows'
           }
           environment {
             PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
             OMDEV = "/c/OMDevUCRT"
+            CC = "gcc"
+            CXX = "g++"
+            MSYSTEM = "UCRT64"
             VERBOSE = '1'
-            CC="clang"
-            CXX="clang++"
           }
-
           steps {
-             buildOMS()
+            bat 'hostname'
+
+            buildOMS()
+
+            writeFile file: "buildZip64.sh", text: """#!/bin/sh
+            set -x -e
+            export PATH="/c/Program Files/TortoiseSVN/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
+            cd "${env.WORKSPACE}/install/"
+            zip -r "../OMSimulator-mingw-ucrt64-${env.OMS_VERSION}.zip" *
+            """
+
+            bat """
+            C:\\OMDevUCRT\\tools\\msys\\usr\\bin\\sh --login -i '${env.WORKSPACE}/buildZip64.sh'
+            """
+
+            archiveArtifacts "OMSimulator-mingw-ucrt64-*.zip"
+            stash name: 'mingw-ucrt64-zip', includes: "OMSimulator-mingw-ucrt64-*.zip"
           }
         }
 
-
         stage('msvc64') {
-          stages {
-            stage('build-msvc64') {
-              agent {
-                label 'omsimulator-windows'
-              }
-              environment {
-                PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
-                OMDEV = "/c/OMDevUCRT"
-                MSYSTEM = "UCRT64"
-              }
-              steps {
-                bat 'hostname'
-                writeVersionFile()
-                writeFile file: "buildZip.sh", text: """#!/bin/sh
+          agent {
+            label 'omsimulator-windows'
+          }
+          environment {
+            PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
+            OMDEV = "/c/OMDevUCRT"
+            MSYSTEM = "UCRT64"
+          }
+          steps {
+            bat 'hostname'
+            writeVersionFile()
+            writeFile file: "buildZip.sh", text: """#!/bin/sh
 set -x -e
 export PATH="/c/Program Files/TortoiseSVN/bin/:/c/Program Files/Git/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
 cd "${env.WORKSPACE}/install/"
 zip -r "../OMSimulator-win64-${env.OMS_VERSION}.zip" *
 """
 
-                retry(2) { bat """
+            retry(2) { bat """
 If Defined LOCALAPPDATA (echo LOCALAPPDATA: %LOCALAPPDATA%) Else (Set "LOCALAPPDATA=C:\\Users\\OpenModelica\\AppData\\Local")
 set PATH=C:\\OMDevUCRT\\bin\\cmake\\bin;%PATH%
 
@@ -312,51 +190,8 @@ ECHO Something went wrong!
 EXIT /b 1
 """ }
 
-                archiveArtifacts "OMSimulator-win64-*.zip"
-                stash name: 'win64-zip', includes: "OMSimulator-win64-*.zip"
-                stash name: 'win64-install', includes: "install/**"
-              }
-            }
-            stage('test-msvc64') {
-              agent {
-                label 'omsimulator-windows'
-              }
-              environment {
-                PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
-                OMDEV = "/c/OMDevUCRT"
-                MSYSTEM = "UCRT64"
-              }
-              steps {
-                unstash name: 'win64-install'
-
-                bat 'hostname'
-                writeVersionFile()
-                // The tests are driven from an MSYS2 shell but exercise the native
-                // Windows build, so the platform has to be selected explicitly.
-                writeFile file: "testMSVC64-install.sh", text:"""#!/bin/sh
-set -x -e
-cd "${env.WORKSPACE}"
-export PATH="/c/Program Files/TortoiseSVN/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
-cmake -S . -B build-testsuite/ -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON -DOMS_TESTSUITE_PLATFORM=windows-x86_64-msvc
-ctest --test-dir build-testsuite/ -j\$(nproc) --output-on-failure --output-junit ctest-result.xml ${params.CTEST_FLAGS} || true
-test -f build-testsuite/ctest-result.xml
-"""
-                bat """
-If Defined LOCALAPPDATA (echo LOCALAPPDATA: %LOCALAPPDATA%) Else (Set "LOCALAPPDATA=C:\\Users\\OpenModelica\\AppData\\Local")
-set PATH=C:\\OMDevUCRT\\bin\\cmake\\bin;%PATH%
-
-C:\\OMDevUCRT\\tools\\msys\\usr\\bin\\sh --login -i '${env.WORKSPACE}/testMSVC64-install.sh'
-
-EXIT /b 0
-
-:fail
-ECHO Something went wrong!
-EXIT /b 1
-"""
-
-                junit 'build-testsuite/ctest-result.xml'
-              }
-            }
+            archiveArtifacts "OMSimulator-win64-*.zip"
+            stash name: 'win64-zip', includes: "OMSimulator-win64-*.zip"
           }
         }
 
@@ -551,28 +386,6 @@ def numPhysicalCPU() {
       returnStdout: true
     ).trim().toInteger() ?: 1
   }
-}
-
-/* Run the testsuite with CTest against the install tree in the workspace.
- *
- * The test stages run on a different agent than the build stages and only get
- * the install tree back via `unstash`, so the build directory is configured
- * from scratch here. Nothing of OMSimulator itself is compiled by that: the
- * testsuite-depends fixture only builds omc-diff and packs the FMUs and SSPs.
- */
-void runCTest(boolean asan=false, String extraArgs='') {
-  echo "asan: ${asan}, running on node: ${env.NODE_NAME}"
-  writeVersionFile()
-  sh "cmake -S . -B build-testsuite/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON ${asan ? '-DOMS_TESTSUITE_ASAN:BOOL=ON' : ''}"
-
-  // CTest exits non-zero when tests fail; the junit step reports those, so only
-  // a missing report counts as a hard failure of this step.
-  sh """#!/bin/bash -x
-  ulimit -t 1500
-
-  ctest --test-dir build-testsuite/ ${asan ? "-j1": "-j${numPhysicalCPU()}"} --output-on-failure --output-junit ctest-result.xml ${params.CTEST_FLAGS} ${extraArgs} || true
-  test -f build-testsuite/ctest-result.xml
-  """
 }
 
 def isWindows() {
