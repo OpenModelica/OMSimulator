@@ -36,6 +36,12 @@ jobs:
     defaults:
       run:
         shell: msys2 {0}
+    # CMake compiles through ccache when it finds it. Its cache is kept between
+    # runs; pull requests start from the one saved by the last run on master.
+    env:
+      CCACHE_DIR: ${{ github.workspace }}\.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 1G
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,9 +59,16 @@ jobs:
             zip
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-ccache
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-python-lxml
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-msys2-ucrt64-${{ matrix.compiler }}-${{ github.run_id }}
+          restore-keys: ccache-msys2-ucrt64-${{ matrix.compiler }}-
 
       # AircraftVehicleDemonstrator alone takes 400 s or more on these runners.
       - name: Configure
@@ -70,7 +83,16 @@ jobs:
             -DOMS_TESTSUITE_TIMEOUT=1200
 
       - name: Build
-        run: cmake --build build/ --parallel $(nproc) --target install
+        run: |
+          ccache --zero-stats
+          cmake --build build/ --parallel $(nproc) --target install
+          ccache --show-stats
+
+      # Saved right after the build, so that failing tests don't lose it.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-msys2-ucrt64-${{ matrix.compiler }}-${{ github.run_id }}
 
       - name: Check the installation
         run: ./install/bin/OMSimulator --version
