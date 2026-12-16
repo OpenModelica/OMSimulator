@@ -1,8 +1,9 @@
 ## status: correct
-## linux: yes
-## ucrt64: no
-## win: no
-## mac: no
+## linux-x86_64: yes
+## windows-x86_64-mingw: no
+## windows-x86_64-msvc: no
+## macos-arm64: no
+## macos-x86_64: no
 ## the checked-in FMU carries linux64 binaries only; rebuild it with more
 ## platforms in resources/SpatialTransport.mos to widen this
 

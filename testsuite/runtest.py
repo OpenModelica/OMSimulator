@@ -18,6 +18,7 @@ Exit codes:
 
 import argparse
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -38,10 +39,6 @@ DEFAULT_INFO = {
     "status": "unknown",
     "keywords": "unknown",
     "env": "",
-    "linux": "yes",
-    "win": "",
-    "ucrt64": "",
-    "mac": "",
     "asan": "",
 }
 
@@ -91,32 +88,55 @@ def absolute(path: Path) -> Path:
   return Path(result)
 
 
-PLATFORMS = ("linux", "mac", "win", "ucrt64")
+# Header keys of the platforms, <os>-<arch>[-<toolchain>]. A test runs only on
+# the platforms whose key its header sets to `yes`. Windows has two toolchains:
+# MSVC and MinGW (MSYS2 UCRT64 on x86_64, CLANGARM64 on arm64).
+PLATFORMS = (
+    "linux-x86_64",
+    "linux-arm64",
+    "macos-x86_64",
+    "macos-arm64",
+    "windows-x86_64-msvc",
+    "windows-arm64-msvc",
+    "windows-x86_64-mingw",
+    "windows-arm64-mingw",
+)
 
 # The platform whose metadata key decides whether a test is enabled. Set from
 # the command line in main(); detected automatically when not given.
 PLATFORM = None
 
 
+def detect_arch() -> str:
+  """The architecture of this Python, as used in the platform keys."""
+  machine = platform.machine().lower()
+  if machine in ("arm64", "aarch64"):
+    return "arm64"
+  if machine in ("x86_64", "amd64"):
+    return "x86_64"
+  return machine
+
+
 def detect_platform() -> str:
   """The metadata key describing the platform we are running on."""
-  # MSYS2/MinGW python reports win32 too, so MSYSTEM decides; a native Windows
-  # build (MSVC) has to be selected explicitly with --platform=win.
-  if os.environ.get("MSYSTEM") == "UCRT64":
-    return "ucrt64"
+  arch = detect_arch()
   if sys.platform == "win32":
-    return "win"
+    # MSYS2/MinGW python reports win32 too, so MSYSTEM decides; a native
+    # Windows build (MSVC) tested from an MSYS2 shell has to be selected
+    # explicitly with --platform=windows-<arch>-msvc.
+    toolchain = "mingw" if os.environ.get("MSYSTEM") else "msvc"
+    return "windows-%s-%s" % (arch, toolchain)
   if sys.platform == "darwin":
-    return "mac"
-  return "linux"
+    return "macos-" + arch
+  return "linux-" + arch
 
 
 def simulator_executable(test_file: Path, bin_dir: Path) -> Path:
   """The OMSimulator front end used to run a test of this type."""
-  # Both "win" and "ucrt64" run the tests through a native Windows Python
+  # Both Windows toolchains run the tests through a native Windows Python
   # (subprocess uses CreateProcess, not a POSIX exec), which cannot run the
   # shebang-based shell script directly, so both need the .bat/.exe wrapper.
-  windows = PLATFORM in ("win", "ucrt64")
+  windows = PLATFORM.startswith("windows-")
   name = "OMSimulator.bat" if windows else "OMSimulator"
   return bin_dir / name
 
@@ -130,7 +150,7 @@ def parse_test_file(test_file: Path):
   info = dict(DEFAULT_INFO)
   expected = []
   prefix = comment_prefix(test_file)
-  header_re = re.compile(r"^" + re.escape(prefix) + r"[ \\|]*([a-z_0-9]*):[ \\|]*([^\r\n]*)")
+  header_re = re.compile(r"^" + re.escape(prefix) + r"[ \\|]*([a-z_0-9-]*):[ \\|]*([^\r\n]*)")
   in_result = False
 
   with test_file.open("r", encoding="utf-8", errors="replace") as f:
@@ -177,7 +197,7 @@ def normalize_output_line(line: str) -> str:
   line = line.rstrip("\r\n")
   line = line.lstrip(" \t")
   line = collapse_first_whitespace_run(line)
-  if PLATFORM == "ucrt64":
+  if PLATFORM.startswith("windows-") and PLATFORM.endswith("-mingw"):
     # fix generated files on windows: /X.mo?_tempNNNN/ -> /
     line = re.sub(r"/[^/]+\.mos?_temp\d+/", "/", line)
   return line + "\n"
@@ -348,7 +368,7 @@ def main() -> int:
                       help="running under AddressSanitizer; skips tests not marked 'asan: yes'")
   parser.add_argument("--platform", choices=PLATFORMS, default=detect_platform(),
                       help="platform the tests are enabled for (default: %(default)s); a native "
-                           "Windows build run from an MSYS2 shell has to select 'win' explicitly")
+                           "Windows build run from an MSYS2 shell has to select windows-<arch>-msvc explicitly")
   parser.add_argument("--baseline", action="store_true",
                       default=os.environ.get("OMS_TESTSUITE_BASELINE", "") not in ("", "0"),
                       help="update the expected result in the test file instead of comparing")

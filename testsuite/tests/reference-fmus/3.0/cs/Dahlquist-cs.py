@@ -1,7 +1,7 @@
 ## status: correct
-## linux: yes
-## ucrt64: yes
-## win: yes
+## linux-x86_64: yes
+## windows-x86_64-mingw: yes
+## windows-x86_64-msvc: yes
 ## asan: yes
 
 from OMSimulator import SSP, CRef, Settings, Capi
