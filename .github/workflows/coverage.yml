@@ -31,8 +31,9 @@ jobs:
 
       # Only 3rdParty benefits much: the instrumented sources are rebuilt at -O0
       # anyway. It still takes the bulk of a cold build off the critical path.
+      # Only pushes to master save the cache; pull requests only restore it.
       - name: Restore ccache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ccache
           key: ccache-coverage-${{ github.sha }}
@@ -56,6 +57,13 @@ jobs:
       # The testsuite runs against the install tree, so this has to be `install`.
       - name: Build
         run: cmake --build build/ --target install --parallel $(nproc)
+
+      - name: Save ccache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-coverage-${{ github.sha }}
 
       - name: Discard stale counters
         run: cmake --build build/ --target coverage-reset

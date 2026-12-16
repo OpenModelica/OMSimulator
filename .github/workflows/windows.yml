@@ -36,8 +36,8 @@ jobs:
     defaults:
       run:
         shell: msys2 {0}
-    # CMake compiles through ccache when it finds it. Its cache is kept between
-    # runs; pull requests start from the one saved by the last run on master.
+    # CMake compiles through ccache when it finds it. Only pushes to master
+    # save its cache; pull requests restore master's cache and never save one.
     env:
       CCACHE_DIR: ${{ github.workspace }}\.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -90,6 +90,7 @@ jobs:
 
       # Saved right after the build, so that failing tests don't lose it.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: .ccache
           key: ccache-msys2-ucrt64-${{ matrix.compiler }}-${{ github.run_id }}
@@ -121,20 +122,59 @@ jobs:
   # Native Windows build with Visual Studio. The testsuite is driven from an
   # MSYS2 shell, which builds omc-diff and provides Python, but it exercises
   # the MSVC install tree.
+  #
+  # Ninja instead of the Visual Studio generator: it configures faster, builds
+  # all targets in parallel and, unlike the Visual Studio generator, uses the
+  # ccache launcher that CMake sets when it finds ccache.
   msvc64:
     runs-on: windows-2025
     timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}\.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 1G
+      CCACHE_VERSION: 4.14.4
+      CCACHE_SHA256: e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
 
+      # The environment of the x64 Developer Command Prompt: cl, link and ninja.
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+
+      - name: Install ccache
+        run: |
+          $name = "ccache-$env:CCACHE_VERSION-windows-x86_64"
+          Invoke-WebRequest "https://github.com/ccache/ccache/releases/download/v$env:CCACHE_VERSION/$name.zip" -OutFile "$env:RUNNER_TEMP\ccache.zip"
+          if ((Get-FileHash "$env:RUNNER_TEMP\ccache.zip" -Algorithm SHA256).Hash -ne $env:CCACHE_SHA256) { throw "ccache.zip: wrong checksum" }
+          Expand-Archive "$env:RUNNER_TEMP\ccache.zip" -DestinationPath "$env:RUNNER_TEMP"
+          "$env:RUNNER_TEMP\$name" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      # Only pushes to master save the cache; pull requests only restore it.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-msvc64-${{ github.run_id }}
+          restore-keys: ccache-msvc64-
+
       - name: Configure
-        run: cmake -S . -B build/ -A x64 -DCMAKE_INSTALL_PREFIX=install/
+        run: cmake -S . -B build/ -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/
 
       - name: Build
-        run: cmake --build build/ --config Release --parallel $env:NUMBER_OF_PROCESSORS --target install
+        run: |
+          ccache --zero-stats
+          cmake --build build/ --parallel $env:NUMBER_OF_PROCESSORS --target install
+          ccache --show-stats
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        with:
+          path: .ccache
+          key: ccache-msvc64-${{ github.run_id }}
 
       - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
