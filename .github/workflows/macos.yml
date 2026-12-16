@@ -31,6 +31,11 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
             package: osx-x86_64
+    # CMake compiles through ccache when it finds it.
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 1G
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +49,25 @@ jobs:
       - name: Install Python packages
         run: python3 -m pip install lxml
 
+      # The official universal binary: Homebrew has no bottles for Intel macOS
+      # any more and builds ccache and its dependencies from source.
+      - name: Install ccache
+        env:
+          CCACHE_VERSION: 4.14.4
+          CCACHE_SHA256: de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
+        run: |
+          name="ccache-$CCACHE_VERSION-darwin"
+          curl -sSfL -o "$RUNNER_TEMP/ccache.tar.gz" "https://github.com/ccache/ccache/releases/download/v$CCACHE_VERSION/$name.tar.gz"
+          echo "$CCACHE_SHA256  $RUNNER_TEMP/ccache.tar.gz" | shasum -a 256 -c
+          tar -xzf "$RUNNER_TEMP/ccache.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}
+          restore-keys: ccache-macos-${{ matrix.arch }}-
+
       - name: Configure
         run: |
           cmake -S . -B build/ \
@@ -53,7 +77,16 @@ jobs:
             -DPython3_EXECUTABLE="$(which python3)"
 
       - name: Build
-        run: cmake --build build/ --parallel $(sysctl -n hw.ncpu) --target install
+        run: |
+          ccache --zero-stats
+          cmake --build build/ --parallel $(sysctl -n hw.ncpu) --target install
+          ccache --show-stats
+
+      # Saved right after the build, so that failing tests don't lose it.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}
 
       - name: Check the installation
         run: ./install/bin/OMSimulator --version
