@@ -5,50 +5,46 @@ pipeline {
     buildDiscarder(logRotator(numToKeepStr: "100", artifactNumToKeepStr: "5"))
   }
   parameters {
-    booleanParam(name: 'MACOS_ARM64', defaultValue: false, description: 'Build with macOS-arm64 (M1 mac). On a pull request, the "CI/Enable macOS-arm64" label does the same.')
-    booleanParam(name: 'SUBMODULE_UPDATE', defaultValue: false, description: 'Allow pull request to update submodules (disabled by default due to common user errors)')
-    booleanParam(name: 'UPLOAD_BUILD_OPENMODELICA', defaultValue: false, description: 'Upload install artifacts to build.openmodelica.org/omsimulator. Activates MINGW_UCRT64 as well.')
+    booleanParam(name: 'MACOS_ARM64', defaultValue: false, description: 'Build with macOS-arm64 (M1 mac).')
     string(name: 'CTEST_FLAGS', defaultValue: '', description: 'Extra flags passed to ctest, e.g. -R api')
     booleanParam(name: 'PYPI_RELEASE', defaultValue: false, description: 'Only upload the pip package of this master commit to PyPI, without build and tests. Its binaries must already be on build.openmodelica.org.')
   }
+  // Pull requests are built and tested by the GitHub Actions workflows
+  // (.github/workflows/). Jenkins runs no stage for them: it builds, tests and
+  // uploads only branches and tags.
   stages {
-    stage('pre-build') {
-      parallel {
-        stage('check') {
-          when {
-            changeRequest()
-            beforeAgent true
-          }
-          agent {
-            label 'linux'
-          }
-          steps {
-            submoduleNoChange("3rdParty")
-          }
+    stage('version') {
+      when {
+        not {
+          changeRequest()
         }
-        stage('version') {
-          agent {
-            label 'linux'
-          }
-          steps {
-            script {
-              // The build containers have no access to the git reference repository
-              // (/var/lib/jenkins/gitcache/OMSimulator.git), so every git command run
-              // inside them fails. Resolve the version once here, outside of any
-              // container, and hand it to the builds via version.txt / env.OMS_VERSION.
-              sh 'git fetch --tags'
-              def version = sh(returnStdout: true, script: "git describe --tags --abbrev=7 --match='v*.*' --exclude='*-dev' | sed 's/-/.post/'").trim()
-              env.OMS_VERSION = version ?: 'unknown'
-            }
-            echo "OMSimulator version: ${env.OMS_VERSION}"
-          }
+        beforeAgent true
+      }
+      agent {
+        label 'linux'
+      }
+      steps {
+        script {
+          // The build containers have no access to the git reference repository
+          // (/var/lib/jenkins/gitcache/OMSimulator.git), so every git command run
+          // inside them fails. Resolve the version once here, outside of any
+          // container, and hand it to the builds via version.txt / env.OMS_VERSION.
+          sh 'git fetch --tags'
+          def version = sh(returnStdout: true, script: "git describe --tags --abbrev=7 --match='v*.*' --exclude='*-dev' | sed 's/-/.post/'").trim()
+          env.OMS_VERSION = version ?: 'unknown'
         }
+        echo "OMSimulator version: ${env.OMS_VERSION}"
       }
     }
     stage('build-in-parallel') {
       when {
-        not {
-          expression { return params.PYPI_RELEASE }
+        allOf {
+          not {
+            changeRequest()
+          }
+          not {
+            expression { return params.PYPI_RELEASE }
+          }
         }
         beforeAgent true
       }
@@ -369,8 +365,13 @@ EXIT /b 1
 
     stage('upload') {
       when {
-        not {
-          expression { return params.PYPI_RELEASE }
+        allOf {
+          not {
+            changeRequest()
+          }
+          not {
+            expression { return params.PYPI_RELEASE }
+          }
         }
         beforeAgent true
       }
@@ -419,15 +420,8 @@ EXIT /b 1
         }
 
         stage('upload-artifacts') {
-          when {
-            anyOf {
-              buildingTag()
-              expression { return shouldWeUploadArtifacts() }
-            }
-            beforeAgent true
-          }
           environment {
-            DEPLOYMENT_PREFIX = getDeploymentPrefix()
+            DEPLOYMENT_PREFIX = "nightly/"
           }
           agent {
             label 'linux'
@@ -645,53 +639,6 @@ void buildOMS(extraCMakeArgs='') {
   }
 }
 
-void submoduleNoChange(path) {
-  if (shouldWeUpdateSubmodules()) {
-    // Don't need to check
-    return
-  }
-  a=sh(returnStdout: true, script: "git ls-tree origin/${env.CHANGE_TARGET} ${path}").trim()
-  b=sh(returnStdout: true, script: "git ls-tree HEAD ${path}").trim()
-  if (a != b) {
-    throw new Exception("Did you intend to change a submodule? Set SUBMODULE_UPDATE in the run options.")
-  }
-}
-
-def isPR() {
-  return env.CHANGE_ID ? true : false
-}
-
-def getDeploymentPrefix() {
-  if (isPR()) {
-    return "experimental/pr-${env.CHANGE_ID}/"
-  }
-  return "nightly/"
-}
-
-def shouldWeUploadArtifacts() {
-  if (isPR()) {
-    if (pullRequest.labels.contains("CI/Upload Artifacts")) {
-      return true
-    }
-    return params.UPLOAD_BUILD_OPENMODELICA
-  }
-  return true
-}
-
-def shouldWeUpdateSubmodules() {
-  if (isPR()) {
-    if (pullRequest.labels.contains("CI/Update Submodules")) {
-      return true
-    }
-  }
-  return params.SUBMODULE_UPDATE
-}
-
 def shouldWeBuildMacOSArm64() {
-  if (isPR()) {
-    if (pullRequest.labels.contains("CI/Enable macOS-arm64")) {
-      return true
-    }
-  }
   return params.MACOS_ARM64
 }

@@ -1,0 +1,74 @@
+name: macOS
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same PR makes the running jobs pointless.
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macos-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # package: the name of the package on build.openmodelica.org.
+          # The pip package only knows one macOS package, osx.
+          - arch: arm64
+            runner: macos-15
+            package: osx
+          - arch: x86_64
+            runner: macos-15-intel
+            package: osx-x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install Python packages
+        run: python3 -m pip install lxml
+
+      - name: Configure
+        run: |
+          cmake -S . -B build/ \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=install/ \
+            -DOMS_ENABLE_TESTSUITE:BOOL=ON \
+            -DPython3_EXECUTABLE="$(which python3)"
+
+      - name: Build
+        run: cmake --build build/ --parallel $(sysctl -n hw.ncpu) --target install
+
+      - name: Check the installation
+        run: ./install/bin/OMSimulator --version
+
+      - uses: ./.github/actions/version
+      - name: Package
+        run: (cd install/ && zip -qr "../OMSimulator-${{ matrix.package }}-$OMS_VERSION.zip" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.package }}
+          path: OMSimulator-${{ matrix.package }}-*.zip
+          compression-level: 0
+          retention-days: 14
+
+      - name: Run testsuite
+        run: |
+          ctest --test-dir build/ --parallel $(sysctl -n hw.ncpu) \
+            --output-on-failure --output-junit ctest-result.xml

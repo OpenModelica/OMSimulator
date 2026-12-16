@@ -1,0 +1,159 @@
+name: Linux
+
+# Builds and tests on Linux with the build-deps images of OpenModelica. The
+# packages and the documentation are kept as artifacts. Jenkins still builds
+# and uploads the packages of branches and tags.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same PR makes the running jobs pointless.
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The packages are kept also when tests fail, as before in Jenkins.
+  # linux64-noble: build, testsuite, documentation and the tarball.
+  noble:
+    name: linux64-noble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      image: docker.openmodelica.org/build-deps:ubuntu-24.04-omsimulator
+    env:
+      HOME: /tmp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Build
+        run: |
+          cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/
+          cmake --build build/ --parallel $(nproc) --target install
+
+      - uses: ./.github/actions/version
+      - name: Package
+        run: (cd install/ && tar czf "../OMSimulator-linux-amd64-$OMS_VERSION.tar.gz" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: linux-amd64
+          path: OMSimulator-linux-amd64-*.tar.gz
+          compression-level: 0
+          retention-days: 14
+
+      - name: Build documentation
+        run: |
+          cmake --build build/ --target install-docs
+          (cd install/share/doc && zip -qr "../../../OMSimulator-doc-$OMS_VERSION.zip" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: doc
+          path: OMSimulator-doc-*.zip
+          compression-level: 0
+          retention-days: 14
+
+      - name: Run testsuite
+        run: |
+          cmake -S . -B build-testsuite/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON
+          ctest --test-dir build-testsuite/ -j$(nproc) --output-on-failure --output-junit ctest-result.xml
+
+  # linux64-jammy: build and the tarball.
+  jammy:
+    name: linux64-jammy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      image: docker.openmodelica.org/build-deps:ubuntu-22.04-omsimulator
+    env:
+      HOME: /tmp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Build
+        run: |
+          cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/
+          cmake --build build/ --parallel $(nproc) --target install
+
+      - uses: ./.github/actions/version
+      - name: Package
+        run: (cd install/ && tar czf "../OMSimulator-linux-jammy-amd64-$OMS_VERSION.tar.gz" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: linux-jammy-amd64
+          path: OMSimulator-linux-jammy-amd64-*.tar.gz
+          compression-level: 0
+          retention-days: 14
+
+  # alpine: build only. JavaScript actions such as checkout don't run in
+  # Alpine (musl) containers, so the build runs with docker run.
+  alpine:
+    name: alpine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Pull image
+        run: docker pull docker.openmodelica.org/build-deps:alpine-3.24-omsimulator
+
+      - name: Build
+        run: |
+          docker run --rm -e HOME=/tmp -v "$PWD":/work -w /work \
+            docker.openmodelica.org/build-deps:alpine-3.24-omsimulator sh -ec '
+              git config --global --add safe.directory /work || true
+              cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/
+              cmake --build build/ --parallel $(nproc) --target install
+            '
+
+  # linux64-resolute-asan: AddressSanitizer build and testsuite. Jenkins tests
+  # in a container with --privileged and 1 GB of memory; this one only gets
+  # the ptrace capability that LeakSanitizer needs.
+  asan:
+    name: linux64-resolute-asan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container:
+      image: docker.openmodelica.org/build-deps:ubuntu-26.04-omsimulator
+      options: --cap-add SYS_PTRACE
+    env:
+      HOME: /tmp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Build
+        run: |
+          cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DASAN=ON
+          cmake --build build/ --parallel $(nproc) --target install
+
+      - name: Run testsuite
+        run: |
+          ulimit -t 1500
+          cmake -S . -B build-testsuite/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON -DOMS_TESTSUITE_ASAN:BOOL=ON
+          ctest --test-dir build-testsuite/ -j1 --output-on-failure --output-junit ctest-result.xml

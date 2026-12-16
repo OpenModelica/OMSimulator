@@ -1,0 +1,157 @@
+name: Windows
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same PR makes the running jobs pointless.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # MinGW builds in MSYS2 UCRT64, the environment OMDev provides.
+  # Like in Jenkins, only the gcc build runs the testsuite.
+  msys2-ucrt64:
+    name: msys2-ucrt64-${{ matrix.compiler }}
+    runs-on: windows-2025
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cc: gcc
+            cxx: g++
+            test: true
+          - compiler: clang
+            cc: clang
+            cxx: clang++
+            test: false
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            flex
+            git
+            zip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-lxml
+
+      # AircraftVehicleDemonstrator alone takes 400 s or more on these runners.
+      - name: Configure
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -S . -B build/ -G "MSYS Makefiles" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=install/ \
+            -DOMS_ENABLE_TESTSUITE:BOOL=${{ matrix.test && 'ON' || 'OFF' }} \
+            -DOMS_TESTSUITE_TIMEOUT=1200
+
+      - name: Build
+        run: cmake --build build/ --parallel $(nproc) --target install
+
+      - name: Check the installation
+        run: ./install/bin/OMSimulator --version
+
+      # The same package as Jenkins builds for build.openmodelica.org, kept also
+      # when tests fail, as before.
+      - uses: ./.github/actions/version
+        if: matrix.test
+      - name: Package
+        if: matrix.test
+        run: (cd install/ && zip -qr "../OMSimulator-mingw-ucrt64-$OMS_VERSION.zip" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: matrix.test
+        with:
+          name: mingw-ucrt64
+          path: OMSimulator-mingw-ucrt64-*.zip
+          compression-level: 0
+          retention-days: 14
+
+      - name: Run testsuite
+        if: matrix.test
+        run: |
+          ctest --test-dir build/ --parallel $(nproc) \
+            --output-on-failure --output-junit ctest-result.xml
+
+  # Native Windows build with Visual Studio. The testsuite is driven from an
+  # MSYS2 shell, which builds omc-diff and provides Python, but it exercises
+  # the MSVC install tree.
+  msvc64:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Configure
+        run: cmake -S . -B build/ -A x64 -DCMAKE_INSTALL_PREFIX=install/
+
+      - name: Build
+        run: cmake --build build/ --config Release --parallel $env:NUMBER_OF_PROCESSORS --target install
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            flex
+            git
+            zip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-lxml
+
+      # OMSimulator.bat runs the first python on PATH, which has to have lxml:
+      # the UCRT64 one from above, not the runner's own.
+      - name: Check the installation
+        shell: msys2 {0}
+        run: cmd //c 'install\bin\OMSimulator.bat --version'
+
+      - uses: ./.github/actions/version
+      - name: Package
+        shell: msys2 {0}
+        run: (cd install/ && zip -qr "../OMSimulator-win64-$OMS_VERSION.zip" *)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: win-msvc64
+          path: OMSimulator-win64-*.zip
+          compression-level: 0
+          retention-days: 14
+
+      - name: Run testsuite
+        shell: msys2 {0}
+        run: |
+          cmake -S . -B build-testsuite/ -G "MSYS Makefiles" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=install/ \
+            -DOMS_ENABLE_TESTSUITE:BOOL=ON \
+            -DOMS_TESTSUITE_PLATFORM=windows-x86_64-msvc
+          ctest --test-dir build-testsuite/ --parallel $(nproc) \
+            --output-on-failure --output-junit ctest-result.xml
