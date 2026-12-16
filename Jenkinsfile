@@ -1,26 +1,23 @@
-/* OMSimulator is built and tested in GitHub Actions (.github/workflows). The
- * Jenkinsfile only publishes what those workflows built, with the credentials
- * that Jenkins holds:
- *
- * - for master, maintenance/* and tags: the packages to
- *   build.openmodelica.org/omsimulator/nightly and the documentation to
- *   openmodelica.org,
- * - the pip package to PyPI, by hand with PYPI_RELEASE.
- *
- * Pull requests do nothing here.
- */
 pipeline {
   agent none
   options {
+    newContainerPerStage()
     buildDiscarder(logRotator(numToKeepStr: "100", artifactNumToKeepStr: "5"))
   }
   parameters {
-    booleanParam(name: 'PYPI_RELEASE', defaultValue: false, description: 'Only upload the pip package of this master commit to PyPI. Its binaries must already be on build.openmodelica.org.')
+    booleanParam(name: 'MACOS_ARM64', defaultValue: false, description: 'Build with macOS-arm64 (M1 mac).')
+    string(name: 'CTEST_FLAGS', defaultValue: '', description: 'Extra flags passed to ctest, e.g. -R api')
+    booleanParam(name: 'PYPI_RELEASE', defaultValue: false, description: 'Only upload the pip package of this master commit to PyPI, without build and tests. Its binaries must already be on build.openmodelica.org.')
   }
+  // Pull requests are built and tested by the GitHub Actions workflows
+  // (.github/workflows/). Jenkins runs no stage for them: it builds, tests and
+  // uploads only branches and tags.
   stages {
     stage('version') {
       when {
-        expression { return params.PYPI_RELEASE }
+        not {
+          changeRequest()
+        }
         beforeAgent true
       }
       agent {
@@ -30,8 +27,8 @@ pipeline {
         script {
           // The build containers have no access to the git reference repository
           // (/var/lib/jenkins/gitcache/OMSimulator.git), so every git command run
-          // inside them fails. Resolve the version here, outside of any
-          // container, and hand it on via version.txt / env.OMS_VERSION.
+          // inside them fails. Resolve the version once here, outside of any
+          // container, and hand it to the builds via version.txt / env.OMS_VERSION.
           sh 'git fetch --tags'
           def version = sh(returnStdout: true, script: "git describe --tags --abbrev=7 --match='v*.*' --exclude='*-dev' | sed 's/-/.post/'").trim()
           env.OMS_VERSION = version ?: 'unknown'
@@ -39,15 +36,60 @@ pipeline {
         echo "OMSimulator version: ${env.OMS_VERSION}"
       }
     }
-
-    stage('upload') {
+    stage('build-in-parallel') {
       when {
-        expression { return !params.PYPI_RELEASE && shouldWeUpload() }
+        allOf {
+          not {
+            changeRequest()
+          }
+          not {
+            expression { return params.PYPI_RELEASE }
+          }
+        }
         beforeAgent true
       }
       parallel {
-
-        stage('upload-doc') {
+        stage('linux64-resolute-asan') {
+          stages {
+            stage('build-asan') {
+              agent {
+                docker {
+                  image 'docker.openmodelica.org/build-deps:ubuntu-26.04-omsimulator'
+                  label 'linux'
+                  alwaysPull true
+                }
+              }
+              environment {
+                HOME = "/tmp/"
+              }
+              steps {
+                buildOMS('-DASAN=ON')
+                stash name: 'asan', includes: "install/**"
+              }
+            }
+            stage('test-asan') {
+              agent {
+                docker {
+                  image 'docker.openmodelica.org/build-deps:ubuntu-26.04-omsimulator'
+                  label 'linux'
+                  alwaysPull true
+                  args "--cap-add SYS_PTRACE --privileged " + // Needed for ASAN
+                       "--oom-kill-disable -m 1024m --memory-swap 1024m" // Needed for ASAN
+                }
+              }
+              environment {
+                // omc-diff is compiled here, and ccache needs a writable home.
+                HOME = "/tmp/"
+              }
+              steps {
+                unstash name: 'asan'
+                runCTest(true)
+                junit 'build-testsuite/ctest-result.xml'
+              }
+            }
+          }
+        }
+        stage('linux64-noble') {
           agent {
             docker {
               image 'docker.openmodelica.org/build-deps:ubuntu-24.04-omsimulator'
@@ -55,9 +97,308 @@ pipeline {
               alwaysPull true
             }
           }
+          environment {
+            NPROC = "${numPhysicalCPU}"
+            HOME = "/tmp/"
+          }
           steps {
-            fetchGitHubArtifacts(['doc'])
-            sh 'rm -rf install/share/doc && mkdir -p install/share/doc && unzip -q OMSimulator-doc-*.zip -d install/share/doc'
+            buildOMS()
+
+            runCTest()
+            junit 'build-testsuite/ctest-result.xml'
+
+            sh "(cd install/ && tar czf '../OMSimulator-linux-amd64-${env.OMS_VERSION}.tar.gz' *)"
+
+            sh 'cmake --build build/ --target install-docs'
+            sh "(cd install/share/doc && zip -r '../../../OMSimulator-doc-${env.OMS_VERSION}.zip' *)"
+
+            archiveArtifacts artifacts: 'OMSimulator-doc*.zip,OMSimulator-linux-amd64-*.tar.gz', fingerprint: true
+            stash name: 'amd64-zip', includes: "OMSimulator-linux-amd64-*.tar.gz"
+            stash name: 'docs', includes: "install/share/doc/**"
+          }
+        }
+        stage('linux64-jammy') {
+          agent {
+            docker {
+              image 'docker.openmodelica.org/build-deps:ubuntu-22.04-omsimulator'
+              label 'linux'
+              alwaysPull true
+            }
+          }
+          environment {
+            HOME = "/tmp/"
+          }
+          steps {
+            buildOMS()
+            sh "(cd install/ && tar czf '../OMSimulator-linux-jammy-amd64-${env.OMS_VERSION}.tar.gz' *)"
+
+            archiveArtifacts artifacts: 'OMSimulator-linux-jammy-amd64-*.tar.gz', fingerprint: true
+            stash name: 'jammy-amd64-zip', includes: "OMSimulator-linux-jammy-amd64-*.tar.gz"
+          }
+        }
+        stage('alpine') {
+          agent {
+            docker {
+              image 'docker.openmodelica.org/build-deps:alpine-3.24-omsimulator'
+              label 'linux'
+              alwaysPull true
+            }
+          }
+          environment {
+            HOME = "/tmp/"
+          }
+          steps {
+            buildOMS()
+          }
+        }
+
+        stage('arm64-macOS') {
+          when {
+            expression { return shouldWeBuildMacOSArm64() }
+            beforeAgent true
+          }
+          agent {
+            label 'M1'
+          }
+          environment {
+            PATH="/opt/homebrew/bin:/opt/homebrew/opt/openjdk/bin:/opt/homebrew/opt/icu4c/bin:/opt/homebrew/opt/icu4c/sbin:/usr/local/bin:${env.PATH}"
+            PKG_CONFIG_PATH="/opt/homebrew/opt/icu4c/lib/pkgconfig"
+            LDFLAGS="-L/opt/homebrew/opt/icu4c/lib"
+            CPPFLAGS="-I/opt/homebrew/opt/icu4c/include"
+            // CMake ignores CPPFLAGS; xerces's FindICU.cmake only looks at ICU_ROOT.
+            ICU_ROOT="/opt/homebrew/opt/icu4c"
+          }
+          steps {
+            buildOMS()
+            sh "(cd install/ && zip -r '../OMSimulator-osx-${env.OMS_VERSION}.zip' *)"
+
+            archiveArtifacts "OMSimulator-osx-*.zip"
+            stash name: 'osx-zip', includes: "OMSimulator-osx-*.zip"
+          }
+        }
+
+
+        stage('mingw-ucrt64-gcc') {
+          stages {
+            stage('build-mingw-ucrt64-gcc') {
+              agent {
+                label 'omsimulator-windows'
+              }
+              environment {
+                PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
+                OMDEV = "/c/OMDevUCRT"
+                CC = "gcc"
+                CXX = "g++"
+                MSYSTEM = "UCRT64"
+                VERBOSE = '1'
+              }
+              steps {
+                bat 'hostname'
+
+                buildOMS()
+
+                writeFile file: "buildZip64.sh", text: """#!/bin/sh
+                set -x -e
+                export PATH="/c/Program Files/TortoiseSVN/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
+                cd "${env.WORKSPACE}/install/"
+                zip -r "../OMSimulator-mingw-ucrt64-${env.OMS_VERSION}.zip" *
+                """
+
+                bat """
+                C:\\OMDevUCRT\\tools\\msys\\usr\\bin\\sh --login -i '${env.WORKSPACE}/buildZip64.sh'
+                """
+
+                archiveArtifacts "OMSimulator-mingw-ucrt64-*.zip"
+                stash name: 'mingw-ucrt64-zip', includes: "OMSimulator-mingw-ucrt64-*.zip"
+                stash name: 'mingw-ucrt64-install', includes: "install/**"
+              }
+            }
+            stage('test-mingw-ucrt64-gcc') {
+              agent {
+                label 'omsimulator-windows'
+              }
+              environment {
+                PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
+                OMDEV = "/c/OMDevUCRT"
+                MSYSTEM = "UCRT64"
+              }
+              steps {
+                unstash name: 'mingw-ucrt64-install'
+
+                bat 'hostname'
+                writeVersionFile()
+                writeFile file: "testMinGWUCRT64-install.sh", text:"""#!/bin/sh
+set -x -e
+cd "${env.WORKSPACE}"
+export PATH="/c/Program Files/TortoiseSVN/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
+cmake -S . -B build-testsuite/ -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON
+ctest --test-dir build-testsuite/ -j\$(nproc) --output-on-failure --output-junit ctest-result.xml ${params.CTEST_FLAGS} || true
+test -f build-testsuite/ctest-result.xml
+"""
+                bat """
+If Defined LOCALAPPDATA (echo LOCALAPPDATA: %LOCALAPPDATA%) Else (Set "LOCALAPPDATA=C:\\Users\\OpenModelica\\AppData\\Local")
+set PATH=C:\\OMDevUCRT\\bin\\cmake\\bin\\;%PATH%
+C:\\OMDevUCRT\\tools\\msys\\usr\\bin\\sh --login -i '${env.WORKSPACE}/testMinGWUCRT64-install.sh'
+EXIT /b 0
+:fail
+ECHO Something went wrong!
+EXIT /b 1
+"""
+
+                junit 'build-testsuite/ctest-result.xml'
+              }
+            }
+          }
+        }
+
+        stage('mingw-ucrt64-clang') {
+          agent {
+            label 'omsimulator-windows'
+          }
+          environment {
+            PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
+            OMDEV = "/c/OMDevUCRT"
+            VERBOSE = '1'
+            CC="clang"
+            CXX="clang++"
+          }
+
+          steps {
+             buildOMS()
+          }
+        }
+
+
+        stage('msvc64') {
+          stages {
+            stage('build-msvc64') {
+              agent {
+                label 'omsimulator-windows'
+              }
+              environment {
+                PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
+                OMDEV = "/c/OMDevUCRT"
+                MSYSTEM = "UCRT64"
+              }
+              steps {
+                bat 'hostname'
+                writeVersionFile()
+                writeFile file: "buildZip.sh", text: """#!/bin/sh
+set -x -e
+export PATH="/c/Program Files/TortoiseSVN/bin/:/c/Program Files/Git/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
+cd "${env.WORKSPACE}/install/"
+zip -r "../OMSimulator-win64-${env.OMS_VERSION}.zip" *
+"""
+
+                retry(2) { bat """
+If Defined LOCALAPPDATA (echo LOCALAPPDATA: %LOCALAPPDATA%) Else (Set "LOCALAPPDATA=C:\\Users\\OpenModelica\\AppData\\Local")
+set PATH=C:\\OMDevUCRT\\bin\\cmake\\bin;%PATH%
+
+cmake -S . -B build/ -G "Visual Studio 15 2017 Win64" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/
+IF NOT ["%ERRORLEVEL%"]==["0"] GOTO fail
+
+cmake --build build/ --config Release --parallel %NUMBER_OF_PROCESSORS% --target install -v
+IF NOT ["%ERRORLEVEL%"]==["0"] GOTO fail
+
+call install\\bin\\OMSimulator.bat --version
+IF NOT ["%ERRORLEVEL%"]==["0"] GOTO fail
+
+C:\\OMDevUCRT\\tools\\msys\\usr\\bin\\sh --login -i '${env.WORKSPACE}/buildZip.sh'
+
+EXIT /b 0
+
+:fail
+ECHO Something went wrong!
+EXIT /b 1
+""" }
+
+                archiveArtifacts "OMSimulator-win64-*.zip"
+                stash name: 'win64-zip', includes: "OMSimulator-win64-*.zip"
+                stash name: 'win64-install', includes: "install/**"
+              }
+            }
+            stage('test-msvc64') {
+              agent {
+                label 'omsimulator-windows'
+              }
+              environment {
+                PATH = "C:\\OMDevUCRT\\tools\\msys\\ucrt64\\bin;C:\\bin\\git\\bin;C:\\bin\\git\\usr\\bin;C:\\Program Files\\Git\\bin;${env.PATH};"
+                OMDEV = "/c/OMDevUCRT"
+                MSYSTEM = "UCRT64"
+              }
+              steps {
+                unstash name: 'win64-install'
+
+                bat 'hostname'
+                writeVersionFile()
+                // The tests are driven from an MSYS2 shell but exercise the native
+                // Windows build, so the platform has to be selected explicitly.
+                writeFile file: "testMSVC64-install.sh", text:"""#!/bin/sh
+set -x -e
+cd "${env.WORKSPACE}"
+export PATH="/c/Program Files/TortoiseSVN/bin/:/c/bin/jdk/bin:/c/bin/nsis/:\$PATH:/c/bin/git/bin:/c/Program Files/Git/bin"
+cmake -S . -B build-testsuite/ -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON -DOMS_TESTSUITE_PLATFORM=windows-x86_64-msvc
+ctest --test-dir build-testsuite/ -j\$(nproc) --output-on-failure --output-junit ctest-result.xml ${params.CTEST_FLAGS} || true
+test -f build-testsuite/ctest-result.xml
+"""
+                bat """
+If Defined LOCALAPPDATA (echo LOCALAPPDATA: %LOCALAPPDATA%) Else (Set "LOCALAPPDATA=C:\\Users\\OpenModelica\\AppData\\Local")
+set PATH=C:\\OMDevUCRT\\bin\\cmake\\bin;%PATH%
+
+C:\\OMDevUCRT\\tools\\msys\\usr\\bin\\sh --login -i '${env.WORKSPACE}/testMSVC64-install.sh'
+
+EXIT /b 0
+
+:fail
+ECHO Something went wrong!
+EXIT /b 1
+"""
+
+                junit 'build-testsuite/ctest-result.xml'
+              }
+            }
+          }
+        }
+
+      }
+    }
+
+    stage('upload') {
+      when {
+        allOf {
+          not {
+            changeRequest()
+          }
+          not {
+            expression { return params.PYPI_RELEASE }
+          }
+        }
+        beforeAgent true
+      }
+      parallel {
+
+        stage('upload-doc') {
+          when {
+            allOf {
+              not {
+                changeRequest()
+              }
+              anyOf {
+                buildingTag()
+                anyOf {
+                  branch 'master'
+                  branch 'jenkins' // For testing purposes
+                  branch 'maintenance/**'
+                }
+              }
+            }
+            beforeAgent true
+          }
+          agent {
+            label 'linux'
+          }
+          steps {
+            unstash name: 'docs'
             sh "test ! -z '${env.GIT_BRANCH}'"
             sh "test ! '${env.GIT_BRANCH}' = 'null'"
             sshPublisher (
@@ -79,41 +420,52 @@ pipeline {
         }
 
         stage('upload-artifacts') {
+          environment {
+            DEPLOYMENT_PREFIX = "nightly/"
+          }
           agent {
-            docker {
-              image 'docker.openmodelica.org/build-deps:ubuntu-24.04-omsimulator'
-              label 'linux'
-              alwaysPull true
-            }
+            label 'linux'
           }
           steps {
-            // The names of the GitHub artifacts are the directories on the server.
-            fetchGitHubArtifacts(['linux-amd64', 'linux-jammy-amd64', 'mingw-ucrt64', 'win-msvc64', 'osx'])
-            sh "ls -l OMSimulator-*"
-            sshPublisher (
-              publishers: [
-                sshPublisherDesc(
-                  configName: 'OMSimulator',
-                  transfers: [
-                    sshTransfer(
-                      remoteDirectory: "nightly/linux-amd64/",
-                      sourceFiles: 'OMSimulator-linux-amd64-*.tar.gz'),
-                    sshTransfer(
-                      remoteDirectory: "nightly/linux-jammy-amd64/",
-                      sourceFiles: 'OMSimulator-linux-jammy-amd64-*.tar.gz'),
-                    sshTransfer(
-                      remoteDirectory: "nightly/win-mingw-ucrt64/",
-                      sourceFiles: 'OMSimulator-mingw-ucrt64-*.zip'),
-                    sshTransfer(
-                      remoteDirectory: "nightly/win-msvc64/",
-                      sourceFiles: 'OMSimulator-win64-*.zip'),
-                    sshTransfer(
-                      remoteDirectory: "nightly/osx/",
-                      sourceFiles: 'OMSimulator-osx-*.zip')
-                  ]
-                )
+            unstash name: 'amd64-zip'         // includes: "OMSimulator-linux-amd64-*.tar.gz"
+            unstash name: 'jammy-amd64-zip'   // includes: "OMSimulator-linux-jammy-amd64-*.tar.gz"
+            unstash name: 'mingw-ucrt64-zip'  // includes: "OMSimulator-mingw-ucrt64-*.zip"
+            unstash name: 'win64-zip'         // includes: "OMSimulator-win64-*.zip"
+
+            script {
+              def transfers = [
+                sshTransfer(
+                  remoteDirectory: "${DEPLOYMENT_PREFIX}linux-amd64/",
+                  sourceFiles: 'OMSimulator-linux-amd64-*.tar.gz'),
+                sshTransfer(
+                  remoteDirectory: "${DEPLOYMENT_PREFIX}linux-jammy-amd64/",
+                  sourceFiles: 'OMSimulator-linux-jammy-amd64-*.tar.gz'),
+                sshTransfer(
+                  remoteDirectory: "${DEPLOYMENT_PREFIX}win-mingw-ucrt64/",
+                  sourceFiles: 'OMSimulator-mingw-ucrt64-*.zip'),
+                sshTransfer(
+                  remoteDirectory: "${DEPLOYMENT_PREFIX}win-msvc64/",
+                  sourceFiles: 'OMSimulator-win64-*.zip')
               ]
-            )
+              // The arm64-macOS stage is skipped when shouldWeBuildMacOSArm64() is false.
+              if (shouldWeBuildMacOSArm64()) {
+                unstash name: 'osx-zip'       // includes: "OMSimulator-osx-*.zip"
+                transfers << sshTransfer(
+                  remoteDirectory: "${DEPLOYMENT_PREFIX}osx/",
+                  sourceFiles: 'OMSimulator-osx-*.zip')
+              }
+
+              sh "ls *.zip *.tar.gz"
+
+              sshPublisher (
+                publishers: [
+                  sshPublisherDesc(
+                    configName: 'OMSimulator',
+                    transfers: transfers
+                  )
+                ]
+              )
+            }
           }
         }
       }
@@ -182,7 +534,59 @@ EOF
         }
       }
     }
+
   }
+}
+
+def numPhysicalCPU() {
+  def uname = sh script: 'uname', returnStdout: true
+  if (uname.startsWith("Darwin")) {
+    return sh (
+      script: 'sysctl hw.physicalcpu_max | cut -d" " -f2',
+      returnStdout: true
+    ).trim().toInteger() ?: 1
+  } else {
+    return sh (
+      script: 'lscpu -p | egrep -v "^#" | sort -u -t, -k 2,4 | wc -l',
+      returnStdout: true
+    ).trim().toInteger() ?: 1
+  }
+}
+
+/* Run the testsuite with CTest against the install tree in the workspace.
+ *
+ * The test stages run on a different agent than the build stages and only get
+ * the install tree back via `unstash`, so the build directory is configured
+ * from scratch here. Nothing of OMSimulator itself is compiled by that: the
+ * testsuite-depends fixture only builds omc-diff and packs the FMUs and SSPs.
+ */
+void runCTest(boolean asan=false, String extraArgs='') {
+  echo "asan: ${asan}, running on node: ${env.NODE_NAME}"
+  writeVersionFile()
+  sh "cmake -S . -B build-testsuite/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ -DOMS_ENABLE_TESTSUITE:BOOL=ON ${asan ? '-DOMS_TESTSUITE_ASAN:BOOL=ON' : ''}"
+
+  // CTest exits non-zero when tests fail; the junit step reports those, so only
+  // a missing report counts as a hard failure of this step.
+  sh """#!/bin/bash -x
+  ulimit -t 1500
+
+  ctest --test-dir build-testsuite/ ${asan ? "-j1": "-j${numPhysicalCPU()}"} --output-on-failure --output-junit ctest-result.xml ${params.CTEST_FLAGS} ${extraArgs} || true
+  test -f build-testsuite/ctest-result.xml
+  """
+}
+
+def isWindows() {
+  return !isUnix()
+}
+
+def isMac() {
+  if (isUnix()) {
+    def uname = sh script: 'uname', returnStdout: true
+    if (uname.startsWith("Darwin")) {
+      return true
+    }
+  }
+  return false
 }
 
 /* Provide the version to CMake without running git.
@@ -197,99 +601,44 @@ void writeVersionFile() {
   writeFile file: 'version.txt', text: "${env.OMS_VERSION}\n"
 }
 
-/* Download artifacts of the GitHub Actions push runs of this commit into the
- * workspace. Waits until the runs of the workflows that make them have
- * finished.
- */
-void fetchGitHubArtifacts(List names) {
-  writeFile file: 'fetch-github-artifacts.py', text: fetchGitHubArtifactsScript()
-  withCredentials([string(credentialsId: 'OMSimulator-github-actions-read', variable: 'GITHUB_TOKEN')]) {
-    withEnv(["OMS_ARTIFACTS=${names.join(' ')}", "OMS_COMMIT=${env.GIT_COMMIT}"]) {
-      sh 'python3 fetch-github-artifacts.py'
+void buildOMS(extraCMakeArgs='') {
+  writeVersionFile()
+  if (isWindows()) {
+    bat ("""
+     If Defined LOCALAPPDATA (echo LOCALAPPDATA: %LOCALAPPDATA%) Else (Set "LOCALAPPDATA=C:\\Users\\OpenModelica\\AppData\\Local")
+     set OMDEV=C:\\OMDevUCRT
+     echo on
+     (
+     echo export MSYS_WORKSPACE="`cygpath '${WORKSPACE}'`"
+     echo echo MSYS_WORKSPACE: \${MSYS_WORKSPACE}
+     echo cd \${MSYS_WORKSPACE}
+     echo export MAKETHREADS=-j%NUMBER_OF_PROCESSORS%
+     echo set -ex
+     echo cmake -S . -B build/ -G "MSYS Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ ${extraCMakeArgs}
+     echo cmake --build build/ --parallel %NUMBER_OF_PROCESSORS% --target install -v
+     ) > buildOMSimulatorWindows.sh
+
+     set MSYSTEM=${env.MSYSTEM ? env.MSYSTEM : "UCRT64"}
+     set MSYS2_PATH_TYPE=inherit
+     type buildOMSimulatorWindows.sh
+     echo %PATH%
+     %OMDEV%\\tools\\msys\\usr\\bin\\sh --login -c "cd `cygpath '${WORKSPACE}'` && chmod +x buildOMSimulatorWindows.sh && ./buildOMSimulatorWindows.sh && rm -f ./buildOMSimulatorWindows.sh"
+    """)
+  } else {
+    echo "running on node: ${env.NODE_NAME}"
+    def nproc = numPhysicalCPU()
+    if (isMac()) {
+      sh("""#!/bin/zsh -l
+       cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ ${extraCMakeArgs}
+       cmake --build build/ --parallel ${nproc} --target install -v
+       """)
+    } else {
+      sh "cmake -S . -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=install/ ${extraCMakeArgs}"
+      sh "cmake --build build/ --parallel ${nproc} --target install -v"
     }
   }
 }
 
-// Runs in the build-deps image, which has no GitHub CLI.
-String fetchGitHubArtifactsScript() {
-  return '''
-import io, json, os, sys, time, urllib.error, urllib.request, zipfile
-
-API = "https://api.github.com/repos/OpenModelica/OMSimulator"
-# The workflow that makes each artifact.
-WORKFLOWS = {
-  "linux-amd64": "linux.yml",
-  "linux-jammy-amd64": "linux.yml",
-  "doc": "linux.yml",
-  "mingw-ucrt64": "windows.yml",
-  "win-msvc64": "windows.yml",
-  "osx": "macos.yml",
-}
-TIMEOUT = 3 * 60 * 60
-token = os.environ["GITHUB_TOKEN"]
-
-def request(url):
-  return urllib.request.Request(url, headers={
-    "Accept": "application/vnd.github+json",
-    "Authorization": "Bearer " + token,
-    "X-GitHub-Api-Version": "2022-11-28"})
-
-def api(path):
-  with urllib.request.urlopen(request(API + path), timeout=60) as response:
-    return json.load(response)
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-  def redirect_request(self, *args, **kwargs):
-    return None
-
-def download(url):
-  # The API redirects to a signed URL, which must not get the token.
-  try:
-    urllib.request.build_opener(NoRedirect).open(request(url), timeout=60)
-    sys.exit("No redirect for " + url)
-  except urllib.error.HTTPError as error:
-    if error.code not in (301, 302, 303, 307, 308):
-      raise
-    location = error.headers["Location"]
-  with urllib.request.urlopen(location, timeout=600) as response:
-    return response.read()
-
-sha = os.environ["OMS_COMMIT"]
-event = "push"
-
-def finished_run(workflow):
-  deadline = time.time() + TIMEOUT
-  while True:
-    runs = api("/actions/workflows/%s/runs?head_sha=%s&event=%s&per_page=50" % (workflow, sha, event))["workflow_runs"]
-    if runs and all(run["status"] == "completed" for run in runs):
-      run = max(runs, key=lambda run: run["created_at"])
-      print("%s: %s, %s" % (workflow, run["html_url"], run["conclusion"]), flush=True)
-      return run
-    if time.time() > deadline:
-      sys.exit("No finished %s run of %s for %s after %d s" % (event, workflow, sha, TIMEOUT))
-    print("Waiting for the %s runs of %s for %s" % (event, workflow, sha), flush=True)
-    time.sleep(60)
-
-runs = {}
-for name in os.environ["OMS_ARTIFACTS"].split():
-  workflow = WORKFLOWS[name]
-  if workflow not in runs:
-    runs[workflow] = finished_run(workflow)
-  run = runs[workflow]
-  artifacts = api("/actions/runs/%d/artifacts?name=%s" % (run["id"], name))["artifacts"]
-  if not artifacts:
-    sys.exit("%s has no artifact %s (%s)" % (run["html_url"], name, run["conclusion"]))
-  archive = zipfile.ZipFile(io.BytesIO(download(artifacts[0]["archive_download_url"])))
-  archive.extractall(".")
-  print("%s: %s" % (name, ", ".join(archive.namelist())), flush=True)
-'''
-}
-
-def isPR() {
-  return env.CHANGE_ID ? true : false
-}
-
-// The GitHub workflows run on pushes to these branches and on tags.
-def shouldWeUpload() {
-  return !isPR() && (env.TAG_NAME || env.BRANCH_NAME == 'master' || env.BRANCH_NAME?.startsWith('maintenance/'))
+def shouldWeBuildMacOSArm64() {
+  return params.MACOS_ARM64
 }

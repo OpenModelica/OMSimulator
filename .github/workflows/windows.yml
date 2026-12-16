@@ -2,16 +2,14 @@ name: Windows
 
 on:
   push:
-    branches: [master, 'maintenance/**']
-    tags: ['v*']
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
-# A newer push to the same PR makes the running jobs pointless. On branches
-# and tags every commit has to finish: the Jenkinsfile uploads its packages.
+# A newer push to the same PR makes the running jobs pointless.
 concurrency:
-  group: windows-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -77,7 +75,7 @@ jobs:
       - name: Check the installation
         run: ./install/bin/OMSimulator --version
 
-      # The package that the Jenkinsfile uploads to build.openmodelica.org, also
+      # The same package as Jenkins builds for build.openmodelica.org, kept also
       # when tests fail, as before.
       - uses: ./.github/actions/version
         if: matrix.test

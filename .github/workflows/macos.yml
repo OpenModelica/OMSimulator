@@ -2,16 +2,14 @@ name: macOS
 
 on:
   push:
-    branches: [master, 'maintenance/**']
-    tags: ['v*']
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
-# A newer push to the same PR makes the running jobs pointless. On branches
-# and tags every commit has to finish: the Jenkinsfile uploads its packages.
+# A newer push to the same PR makes the running jobs pointless.
 concurrency:
-  group: macos-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
