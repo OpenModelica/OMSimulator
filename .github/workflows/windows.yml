@@ -36,9 +36,7 @@ jobs:
     defaults:
       run:
         shell: msys2 {0}
-    # CMake compiles through ccache when it finds it. Its cache is kept between
-    # runs. A pull request's caches stay with it: master and other pull
-    # requests never restore them.
+    # CMake compiles through ccache when it finds it.
     env:
       CCACHE_DIR: ${{ github.workspace }}\.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -154,8 +152,6 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP\ccache.zip" -DestinationPath "$env:RUNNER_TEMP"
           "$env:RUNNER_TEMP\$name" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
-      # A pull request's caches stay with it: master and other pull requests
-      # never restore them.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
