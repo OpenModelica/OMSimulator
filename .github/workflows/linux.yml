@@ -44,8 +44,8 @@ jobs:
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=1G" >> "$GITHUB_ENV"
 
-      # Only pushes to master save the ccache cache; pull requests only
-      # restore it.
+      # A pull request's caches stay with it: master and other pull requests
+      # never restore them.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
@@ -60,7 +60,6 @@ jobs:
           ccache --show-stats
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: .ccache
           key: ccache-linux64-noble-${{ github.run_id }}
@@ -115,8 +114,8 @@ jobs:
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=1G" >> "$GITHUB_ENV"
 
-      # Only pushes to master save the ccache cache; pull requests only
-      # restore it.
+      # A pull request's caches stay with it: master and other pull requests
+      # never restore them.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
@@ -131,7 +130,6 @@ jobs:
           ccache --show-stats
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: .ccache
           key: ccache-linux64-jammy-${{ github.run_id }}
@@ -161,8 +159,8 @@ jobs:
       - name: Pull image
         run: docker pull docker.openmodelica.org/build-deps:alpine-3.24-omsimulator
 
-      # Only pushes to master save the ccache cache; pull requests only
-      # restore it.
+      # A pull request's caches stay with it: master and other pull requests
+      # never restore them.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
@@ -182,7 +180,6 @@ jobs:
             '
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: .ccache
           key: ccache-alpine-${{ github.run_id }}
@@ -214,8 +211,8 @@ jobs:
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=1G" >> "$GITHUB_ENV"
 
-      # Only pushes to master save the ccache cache; pull requests only
-      # restore it.
+      # A pull request's caches stay with it: master and other pull requests
+      # never restore them.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
@@ -230,7 +227,6 @@ jobs:
           ccache --show-stats
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: .ccache
           key: ccache-linux64-resolute-asan-${{ github.run_id }}

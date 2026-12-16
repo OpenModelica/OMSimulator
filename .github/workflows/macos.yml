@@ -31,8 +31,9 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
             package: osx-x86_64
-    # CMake compiles through ccache when it finds it. Only pushes to master
-    # save its cache; pull requests restore master's cache and never save one.
+    # CMake compiles through ccache when it finds it. Its cache is kept between
+    # runs. A pull request's caches stay with it: master and other pull
+    # requests never restore them.
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -78,7 +79,6 @@ jobs:
 
       # Saved right after the build, so that failing tests don't lose it.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: .ccache
           key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}

@@ -36,8 +36,9 @@ jobs:
     defaults:
       run:
         shell: msys2 {0}
-    # CMake compiles through ccache when it finds it. Only pushes to master
-    # save its cache; pull requests restore master's cache and never save one.
+    # CMake compiles through ccache when it finds it. Its cache is kept between
+    # runs. A pull request's caches stay with it: master and other pull
+    # requests never restore them.
     env:
       CCACHE_DIR: ${{ github.workspace }}\.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -90,7 +91,6 @@ jobs:
 
       # Saved right after the build, so that failing tests don't lose it.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: .ccache
           key: ccache-msys2-ucrt64-${{ matrix.compiler }}-${{ github.run_id }}
@@ -154,7 +154,8 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP\ccache.zip" -DestinationPath "$env:RUNNER_TEMP"
           "$env:RUNNER_TEMP\$name" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
-      # Only pushes to master save the cache; pull requests only restore it.
+      # A pull request's caches stay with it: master and other pull requests
+      # never restore them.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
@@ -171,7 +172,6 @@ jobs:
           ccache --show-stats
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           path: .ccache
           key: ccache-msvc64-${{ github.run_id }}
