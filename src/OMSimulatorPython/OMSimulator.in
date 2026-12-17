@@ -24,9 +24,9 @@ esac
 # .ssp or .fmu model file) is handed to the OMSimulator CLI module instead.
 case "$1" in
   (*.py)
-    python3 "$@"
+    exec python3 "$@"
     ;;
   (*)
-    python3 -m OMSimulator "$@"
+    exec python3 -m OMSimulator "$@"
     ;;
 esac
