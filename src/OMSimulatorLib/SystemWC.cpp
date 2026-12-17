@@ -532,15 +532,21 @@ oms_status_enu_t oms::SystemWC::doStep()
     double h = tNext - time;
     logDebug("doStep: " + std::to_string(time) + " -> " + std::to_string(tNext) + ", stopTime " + std::to_string(stopTime) + ", h " + std::to_string(h));
 
+    getInputs(eventGraph, inputVect1);
+
+    // Without real inputs there is nothing to extrapolate. Repeating the step
+    // after a state restore is then useless, and it can lose events in FMUs
+    // that do not restore their event indicators (e.g. Reference FMUs).
+    const int passes = inputVect1.empty() ? 1 : masiMax;
+
     // save component's state
-    if (masiMax > 1)
+    if (passes > 1)
     {
       for (const auto& component : getComponents())
         component.second->saveState();
     }
 
-    getInputs(eventGraph, inputVect1);
-    for (int masi=0; masi<masiMax; masi++)
+    for (int masi=0; masi<passes; masi++)
     {
       oms_status_enu_t status;
       if (useThreadPool())
@@ -611,7 +617,7 @@ oms_status_enu_t oms::SystemWC::doStep()
           std::this_thread::sleep_until(next);
       }
 
-      if (masi < masiMax-1)
+      if (masi < passes-1)
       {
         exchangeInputs(true);
         getInputs(eventGraph, inputVect2);
