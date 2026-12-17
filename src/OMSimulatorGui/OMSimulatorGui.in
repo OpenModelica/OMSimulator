@@ -21,4 +21,4 @@ case "${detected_OS}" in
     ;;
 esac
 
-python3 -m OMSimulatorGui "$@"
+exec python3 -m OMSimulatorGui "$@"
