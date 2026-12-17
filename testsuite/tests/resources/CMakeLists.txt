@@ -30,6 +30,7 @@ set(OM_OMS_TESTSUITE_RESOURCES_FMUS
         ${CMAKE_CURRENT_SOURCE_DIR}/Int1
         ${CMAKE_CURRENT_SOURCE_DIR}/Lin2DimODE
         ${CMAKE_CURRENT_SOURCE_DIR}/LoopB
+        ${CMAKE_CURRENT_SOURCE_DIR}/MixedLoop
         ${CMAKE_CURRENT_SOURCE_DIR}/Modelica.Blocks.Continuous.Integrator
         ${CMAKE_CURRENT_SOURCE_DIR}/Modelica.Blocks.Math.Add
         ${CMAKE_CURRENT_SOURCE_DIR}/Modelica.Blocks.Math.Add3

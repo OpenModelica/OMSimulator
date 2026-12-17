@@ -1,0 +1,20 @@
+// MixedLoop: the real input u drives the boolean output bout and the boolean
+// input bin drives the real output y, so two instances connected back to back
+// form one algebraic loop with real and boolean connections (issue #1704).
+// Windows binaries only.
+
+loadString("
+model MixedLoop
+  input Real u(start = 0);
+  input Boolean bin(start = false);
+  output Real y;
+  output Boolean bout;
+equation
+  y = 0.5*u + 0.3 + (if bin then 1.0 else 0.0);
+  bout = u > 0.5;
+end MixedLoop;
+"); getErrorString();
+
+buildModelFMU(MixedLoop, version="2.0", fmuType="me_cs", platforms={"static"}); getErrorString();
+
+system("unzip -o MixedLoop.fmu -d MixedLoop/");
