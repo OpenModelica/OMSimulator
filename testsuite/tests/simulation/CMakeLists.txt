@@ -22,6 +22,7 @@ oms_add_test(
   fmuSimulation4.py
   fmuStartTime.py
   InputChainLive1.py
+  InputExtrapolation1.py
   LinearTransformation1.py
   LinearTransformation2.py
   LinearTransformation3.py
