@@ -1439,10 +1439,25 @@ oms_status_enu_t oms::Values::importStartValuesHelper(const pugi::xml_node& para
           mappedcrefs.push_back(it->second);
       }
 
-      if (itparameters->child(oms::ssp::Version1_0::ssv::real_type))
+      // FMI 3 numeric types (ssv:Float64, ssv:Int32, ...) are written by the
+      // Python SSP layer alongside the classic ssv:Real / ssv:Integer types
+      pugi::xml_node realNode = itparameters->child(oms::ssp::Version1_0::ssv::real_type);
+      if (!realNode) realNode = itparameters->child("ssv:Float64");
+      if (!realNode) realNode = itparameters->child("ssv:Float32");
+      pugi::xml_node integerNode = itparameters->child(oms::ssp::Version1_0::ssv::integer_type);
+      if (!integerNode) integerNode = itparameters->child("ssv:Int64");
+      if (!integerNode) integerNode = itparameters->child("ssv:Int32");
+      if (!integerNode) integerNode = itparameters->child("ssv:Int16");
+      if (!integerNode) integerNode = itparameters->child("ssv:Int8");
+      if (!integerNode) integerNode = itparameters->child("ssv:UInt64");
+      if (!integerNode) integerNode = itparameters->child("ssv:UInt32");
+      if (!integerNode) integerNode = itparameters->child("ssv:UInt16");
+      if (!integerNode) integerNode = itparameters->child("ssv:UInt8");
+
+      if (realNode)
       {
-        double value = itparameters->child(oms::ssp::Version1_0::ssv::real_type).attribute("value").as_double();
-        std::string unitValue = itparameters->child(oms::ssp::Version1_0::ssv::real_type).attribute("unit").as_string();
+        double value = realNode.attribute("value").as_double();
+        std::string unitValue = realNode.attribute("unit").as_string();
         if (!mappedcrefs.empty())
         {
           for (const auto &mappedcref : mappedcrefs)
@@ -1460,9 +1475,10 @@ oms_status_enu_t oms::Values::importStartValuesHelper(const pugi::xml_node& para
           setReal(cref, value);
         }
       }
-      else if (itparameters->child(oms::ssp::Version1_0::ssv::integer_type))
+      else if (integerNode || itparameters->child(oms::ssp::Version1_0::ssv::enumeration_type))
       {
-        int value = itparameters->child(oms::ssp::Version1_0::ssv::integer_type).attribute("value").as_int();
+        pugi::xml_node node = integerNode ? integerNode : itparameters->child(oms::ssp::Version1_0::ssv::enumeration_type);
+        int value = node.attribute("value").as_int();
         if (!mappedcrefs.empty())
         {
           for (const auto &mappedcref : mappedcrefs)
@@ -1486,6 +1502,20 @@ oms_status_enu_t oms::Values::importStartValuesHelper(const pugi::xml_node& para
         {
           // no mapping entry found, apply the default cref found in ssv file
           setBoolean(cref, value);
+        }
+      }
+      else if(itparameters->child(oms::ssp::Version1_0::ssv::string_type))
+      {
+        std::string value = itparameters->child(oms::ssp::Version1_0::ssv::string_type).attribute("value").as_string();
+        if (!mappedcrefs.empty())
+        {
+          for (const auto &mappedcref : mappedcrefs)
+            setString(mappedcref, value);
+        }
+        else
+        {
+          // no mapping entry found, apply the default cref found in ssv file
+          setString(cref, value);
         }
       }
       else
