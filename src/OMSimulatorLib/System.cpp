@@ -956,8 +956,10 @@ oms_status_enu_t oms::System::importFromSnapshot(const pugi::xml_node& node, con
             else
               return logError("wrong xml schema detected: " + name);
           }
-          else if ("application/table" == type)
+          else if ("application/table" == type || "text/csv" == type)
             component = ComponentTable::NewComponent(*itElements, this, sspVersion, snapshot);
+          else
+            return logError("Unsupported component type \"" + type + "\" of component \"" + itElements->attribute("name").as_string() + "\"");
 
           if (component)
           {
