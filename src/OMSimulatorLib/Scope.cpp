@@ -424,6 +424,9 @@ oms_status_enu_t oms::Scope::loadSnapshot(const oms::ComRef& cref, const char* s
   if (newCref)
     *newCref = NULL;
 
+  if (!snapshot)
+    return logError("snapshot string is NULL");
+
   pugi::xml_document doc;
   pugi::xml_parse_result result = doc.load_string(snapshot);
   if (!result)

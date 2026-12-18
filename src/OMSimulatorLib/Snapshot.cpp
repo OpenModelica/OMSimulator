@@ -71,6 +71,9 @@ pugi::xml_node oms::Snapshot::newResourceNode(const filesystem::path& filename)
 
 oms_status_enu_t oms::Snapshot::import(const char* snapshot)
 {
+  if (!snapshot)
+    return logError("snapshot string is NULL");
+
   doc.reset();
   pugi::xml_parse_result result = doc.load_string(snapshot);
   if (!result)
@@ -335,6 +338,9 @@ oms_status_enu_t oms::Snapshot::exportPartialSnapshot(const ComRef& cref, Snapsh
 
 oms_status_enu_t oms::Snapshot::importPartialSnapshot(const char* fullsnapshot)
 {
+  if (!fullsnapshot)
+    return logError("snapshot string is NULL");
+
   // copy the partial snapshot to new doc
   pugi::xml_document copy;
   copy.append_copy(doc.first_child());
