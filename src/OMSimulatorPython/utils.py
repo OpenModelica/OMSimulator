@@ -211,14 +211,14 @@ def parseParameterBindings(node, obj, resources):
           Unit.importFromNode(param_set, obj, tagname="ssv:Units")
 
 def parseSSV(filename):
-  tree = ET.parse(filename)
+  tree = ET.parse(str(filename))
   root = tree.getroot()
   validateSSP(root, filename, "SystemStructureParameterValues.xsd")
   parameters = root.find("ssv:Parameters", namespaces=namespace.ns)
   return parseParameterBindingHelper(parameters)
 
 def parseSSM(filename):
-  tree = ET.parse(filename)
+  tree = ET.parse(str(filename))
   root = tree.getroot()
   validateSSP(root, filename, "SystemStructureParameterMapping.xsd")
   return parseMappingEntries(root)
@@ -283,7 +283,7 @@ def parseParameterBindingHelper(parameters):
 
 def _validateAgainstSchema(root, filename: str, schema_dir: str, schema_file: str) -> bool:
   module_dir = Path(__file__).parent
-  schema = ET.XMLSchema(file=Path(module_dir, 'schema', schema_dir, schema_file))
+  schema = ET.XMLSchema(file=str(Path(module_dir, 'schema', schema_dir, schema_file)))
   valid = schema.validate(root)
   if not valid:
     message = f"Failed to validate {Path(filename).name} against schemafile {schema_file}"
