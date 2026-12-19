@@ -686,6 +686,8 @@ oms_status_enu_t oms::Model::addResources(const oms::ComRef& cref, const std::st
   filesystem::path path_ = oms_canonical(path);
   if (!filesystem::exists(path_))
     return logError("file does not exist: \"" + path + "\"");
+  if (!filesystem::is_regular_file(path_))
+    return logError("path is not a regular file: \"" + path + "\"");
 
   ComRef subCref(cref);
   std::string fileName = subCref.pop_suffix();
