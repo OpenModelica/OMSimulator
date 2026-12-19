@@ -1223,8 +1223,10 @@ oms_status_enu_t oms_RunFile(const char* filename)
   }
   else if (type == ".ssp")
   {
-    char* cref;
-    oms_importFile(filename, &cref);
+    char* cref = NULL;
+    status = oms_importFile(filename, &cref);
+    if (oms_status_ok != status || !cref)
+      return logError("Failed to import \"" + std::string(filename) + "\"");
 
     if (oms::Flags::ResultFile() != "<default>")
       oms_setResultFile(cref, oms::Flags::ResultFile().c_str(), 1);
