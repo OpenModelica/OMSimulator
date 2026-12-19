@@ -156,6 +156,8 @@ oms::Connector* oms::Connector::NewConnector(const pugi::xml_node& node, const s
     type = oms_signal_type_boolean;
   else if (typeString == "Enumeration")
     type = oms_signal_type_enum;
+  else if (typeString == "String")
+    type = oms_signal_type_string;
   // TODO handle "Binary" type for FMI-2.1 see specification
   else
   {
@@ -202,6 +204,12 @@ std::string oms::Connector::getTypeString(const pugi::xml_node& node, const std:
         return "Enumeration";
       else if(name == oms::ssp::Version1_0::ssc::binary_type)
         return "Binary";
+      // FMI 3 numeric types, as written by the Python SSP layer
+      else if(name == "ssc:Float32" || name == "ssc:Float64")
+        return "Real";
+      else if(name == "ssc:Int8" || name == "ssc:Int16" || name == "ssc:Int32" || name == "ssc:Int64" ||
+              name == "ssc:UInt8" || name == "ssc:UInt16" || name == "ssc:UInt32" || name == "ssc:UInt64")
+        return "Integer";
     }
 
     logError("Failed to import " + std::string(oms::ssp::Draft20180219::ssd::connector) + ":type Version-1.0");
