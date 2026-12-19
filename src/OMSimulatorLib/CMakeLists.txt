@@ -98,6 +98,9 @@ list(APPEND OMSIMULATORLIB_SOURCES "${CMAKE_CURRENT_BINARY_DIR}/Version.cpp")
 # Shared library version
 add_library(OMSimulatorLib SHARED ${OMSIMULATORLIB_SOURCES})
 set_target_properties(OMSimulatorLib PROPERTIES OUTPUT_NAME OMSimulator)
+if(OM_UNITY_BUILD)
+  set_target_properties(OMSimulatorLib PROPERTIES UNITY_BUILD ON)
+endif()
 target_compile_options(OMSimulatorLib PRIVATE ${OMS_MEMORY_WARNING_FLAGS})
 
 add_library(dcplib INTERFACE)
@@ -149,6 +152,9 @@ endif()
 
 # Static library version
 add_library(OMSimulatorLib_static STATIC ${OMSIMULATORLIB_SOURCES})
+if(OM_UNITY_BUILD)
+  set_target_properties(OMSimulatorLib_static PROPERTIES UNITY_BUILD ON)
+endif()
 target_compile_options(OMSimulatorLib_static PRIVATE ${OMS_MEMORY_WARNING_FLAGS})
 if(MSVC)
   set_target_properties(OMSimulatorLib_static PROPERTIES OUTPUT_NAME OMSimulator_static)
