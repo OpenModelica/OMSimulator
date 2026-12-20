@@ -223,11 +223,11 @@ oms::Component* oms::ComponentFMU3ME::NewComponent(const oms::ComRef& cref, oms:
       return NULL;
     }
     auto derivative = component->values.modelDescriptionDerivatives.find(v.getCref());
-    if (derivative != component->values.modelDescriptionDerivatives.end() && oms_signal_type_real == v.getType())
+    if (v.isSupported() && derivative != component->values.modelDescriptionDerivatives.end() && oms_signal_type_real == v.getType())
       v.markAsFMI3Derivative(derivative->second);
 
     // extract continuous-time derivatives
-    if (v.isContinuousTimeDer())
+    if (v.isSupported() && v.isContinuousTimeDer())
       component->derivatives.push_back(v.getIndex());
 
     component->allVariables.push_back(v);
@@ -261,6 +261,11 @@ oms::Component* oms::ComponentFMU3ME::NewComponent(const oms::ComRef& cref, oms:
   // create some special variable maps
   for (auto const& v : component->allVariables)
   {
+    if (!v.isSupported())
+    {
+      component->exportVariables.push_back(false);
+      continue;
+    }
     if (v.isInput())
       component->inputs.push_back(v.getIndex());
     else if (v.isOutput())

@@ -108,6 +108,7 @@ namespace oms
     oms_signal_numeric_type_enu_t getNumericType() const {return numericType;}
     const std::string& getDescription() const { return description; }
 
+    bool isSupported() const { return supported; }
     bool isTypeBoolean() const { return oms_signal_type_boolean == type; }
     bool isTypeInteger() const { return oms_signal_type_integer == type || oms_signal_type_enum == type; }
     bool isTypeReal() const { return oms_signal_type_real == type; }
@@ -159,6 +160,7 @@ namespace oms
     bool dcp;
     bool fmi2;
     bool fmi3;
+    bool supported; ///< false for variable types OMSimulator cannot handle (e.g. FMI 3 Binary)
     friend bool operator==(const oms::Variable& v1, const oms::Variable& v2);
     friend bool operator!=(const oms::Variable& v1, const oms::Variable& v2);
   };

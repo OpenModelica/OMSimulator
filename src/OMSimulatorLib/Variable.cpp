@@ -41,7 +41,7 @@
 #include <dcp/xml/DcpSlaveDescriptionElements.hpp>
 
 oms::Variable::Variable(fmuHandle* fmi4c, int index_, oms_component_enu_t componentType)
-  : der_index(0), state_index(0), is_state(false), is_der(false), is_continuous_time_state(false), is_continuous_time_der(false), index(index_), fmi2(false), fmi3(false), dcp(false), componentType(componentType)
+  : der_index(0), state_index(0), is_state(false), is_der(false), is_continuous_time_state(false), is_continuous_time_der(false), index(index_), fmi2(false), fmi3(false), supported(true), dcp(false), componentType(componentType)
 {
   // Check the component type
   switch (componentType)
@@ -62,7 +62,7 @@ oms::Variable::Variable(fmuHandle* fmi4c, int index_, oms_component_enu_t compon
 }
 
 oms::Variable::Variable(std::shared_ptr<SlaveDescription_t> desc, int index)
-: dcp(true), fmi2(false), fmi3(false), index(index), componentType(oms_component_dcp)
+: dcp(true), fmi2(false), fmi3(false), supported(true), index(index), componentType(oms_component_dcp)
 {
     configureDCPVariable(desc, index);
 }
@@ -186,6 +186,16 @@ void oms::Variable::configureFMI3Variable(fmuHandle* fmi4c, int index_)
     case fmi3DataTypeEnumeration:
       type = oms_signal_type_enum;
       numericType = oms_signal_numeric_type_INT64;
+      break;
+    case fmi3DataTypeBinary:
+      // OMSimulator has no binary signal type. Keep the variable in the
+      // list (indices must match the FMU) but mark it unsupported so it
+      // is excluded from connectors and from fetching during simulation
+      // instead of failing on every step.
+      logWarning("Skipping unsupported FMI3 Binary variable: " + std::string(cref));
+      supported = false;
+      type = oms_signal_type_string;
+      numericType = oms_signal_numeric_type_none;
       break;
     default:
       logWarning("Unknown FMI3 base type for var : " + std::string(cref));
