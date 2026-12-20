@@ -212,6 +212,15 @@ oms_status_enu_t oms::ComponentTable::getReal(const oms::ComRef& cref, double& v
   else
     pSeries = series[cref];
 
+  size_t& lastIndex = lastIndices[cref];
+
+  if (pSeries->length == 1)
+  {
+    // a single sample is a constant signal
+    value = pSeries->value[0];
+    return oms_status_ok;
+  }
+
   // check that lastIndex isn't in the future (e.g. due to rollback)
   if (pSeries->time[lastIndex] > time)
     lastIndex = 0;
@@ -223,7 +232,7 @@ oms_status_enu_t oms::ComponentTable::getReal(const oms::ComRef& cref, double& v
       value = pSeries->value[lastIndex];
       return oms_status_ok;
     }
-    else if (pSeries->time[lastIndex] <= time && pSeries->time[lastIndex+1] >= time)
+    else if (pSeries->time[lastIndex] <= time && lastIndex + 1 < pSeries->length && pSeries->time[lastIndex+1] >= time)
     {
       double m = (pSeries->value[lastIndex+1] - pSeries->value[lastIndex]) / (pSeries->time[lastIndex+1] - pSeries->time[lastIndex]);
       value = pSeries->value[lastIndex] + (time - pSeries->time[lastIndex]) * m;
@@ -254,8 +263,17 @@ oms_status_enu_t oms::ComponentTable::getInteger(const oms::ComRef& cref, int& v
   else
     pSeries = series[cref];
 
+  size_t& lastIndex = lastIndices[cref];
+
+  if (pSeries->length == 1)
+  {
+    // a single sample is a constant signal
+    value = pSeries->value[0];
+    return oms_status_ok;
+  }
+
   // check that lastIndex isn't in the future (e.g. due to rollback)
-  if (pSeries->time[lastIndex-1] > time)
+  if (lastIndex > 0 && pSeries->time[lastIndex-1] > time)
     lastIndex = 0;
 
   for (; lastIndex<pSeries->length; ++lastIndex)
@@ -295,8 +313,17 @@ oms_status_enu_t oms::ComponentTable::getBoolean(const oms::ComRef& cref, bool& 
   else
     pSeries = series[cref];
 
+  size_t& lastIndex = lastIndices[cref];
+
+  if (pSeries->length == 1)
+  {
+    // a single sample is a constant signal
+    value = pSeries->value[0];
+    return oms_status_ok;
+  }
+
   // check that lastIndex isn't in the future (e.g. due to rollback)
-  if (pSeries->time[lastIndex-1] > time)
+  if (lastIndex > 0 && pSeries->time[lastIndex-1] > time)
     lastIndex = 0;
 
   for (; lastIndex<pSeries->length; ++lastIndex)
@@ -336,14 +363,22 @@ oms_status_enu_t oms::ComponentTable::getRealOutputDerivative(const ComRef& cref
   else
     pSeries = series[cref];
 
+  size_t& lastIndex = lastIndices[cref];
+
+  if (pSeries->length == 1)
+  {
+    // a single sample is a constant signal
+    value = SignalDerivative(0.0);
+    return oms_status_ok;
+  }
+
   // check that lastIndex isn't in the future (e.g. due to rollback)
-  if (pSeries->time[lastIndex-1] > time)
+  if (lastIndex > 0 && pSeries->time[lastIndex-1] > time)
     lastIndex = 0;
 
   for (; lastIndex<pSeries->length; ++lastIndex)
   {
-    if ((pSeries->time[lastIndex] <= time && pSeries->time[lastIndex+1] > time) ||
-        (pSeries->time[lastIndex+1] == time && lastIndex == pSeries->length))
+    if (lastIndex + 1 < pSeries->length && pSeries->time[lastIndex] <= time && pSeries->time[lastIndex+1] > time)
     {
       double m = (pSeries->value[lastIndex+1] - pSeries->value[lastIndex]) / (pSeries->time[lastIndex+1] - pSeries->time[lastIndex]);
       value = SignalDerivative(m);

@@ -135,8 +135,8 @@ instantiated_model.delete()
 ## |-- |-- startTime: 0.0
 ## |-- |-- stopTime: 1.0
 ##
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## info:    No result file will be created
 ## info:    Feedthrough1.Float64_continuous_input : 3.5
 ## info:    Feedthrough1.Int64_input              : 7

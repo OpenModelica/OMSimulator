@@ -38,6 +38,7 @@ oms_add_test(
   resultFileShortStopTime.py
   RootConnectorMultipleUnits1.py
   tableToModelExchange1.py
+  matTableSimulation.py
   tankYPipe.py
   SimpleSimulation1.py
   SimpleSimulation2.py

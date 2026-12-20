@@ -58,8 +58,8 @@ instantiated_model.terminate()
 instantiated_model.delete()
 
 ## Result:
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## info:    model doesn't contain any continuous state
 ## info:    maximum step size for 'model.root': 0.001000
 ## info:    No result file will be created
