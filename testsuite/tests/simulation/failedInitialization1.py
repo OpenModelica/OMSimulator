@@ -63,8 +63,8 @@ for fmu in ['Feedthrough', 'Feedthrough3']:
 ## terminate: ok
 ## delete: ok
 ## Feedthrough3 (cs)
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## info:    Alg. loop (size 2/4)
 ##            model.root.Sum
 ##            model.root.Feedthrough
@@ -74,8 +74,8 @@ for fmu in ['Feedthrough', 'Feedthrough3']:
 ## terminate: ok
 ## delete: ok
 ## Feedthrough3 (me)
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## info:    Alg. loop (size 2/4)
 ##            model.root.Sum
 ##            model.root.Feedthrough

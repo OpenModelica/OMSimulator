@@ -90,26 +90,26 @@ run('InitialUnknown3.fmu', 'me')
 ## error:   [NewComponent] OutputExtra_me: Couldn't initialize dependency graph for simulation unknowns.
 ## Error: Failed to add submodel: Status.error
 ## Output3.fmu (cs)
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## error:   [initializeDependencyGraph_outputs] Output3_cs: resources/0009_Output3_cs.fmu: invalid modelDescription.xml: <Output valueReference="999"> does not refer to an output variable
 ## error:   [NewComponent] Output3_cs: Couldn't initialize dependency graph for simulation unknowns.
 ## Error: Failed to add submodel: Status.error
 ## Output3.fmu (me)
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## error:   [initializeDependencyGraph_outputs] Output3_me: resources/0010_Output3_me.fmu: invalid modelDescription.xml: <Output valueReference="999"> does not refer to an output variable
 ## error:   [NewComponent] Output3_me: Couldn't initialize dependency graph for simulation unknowns.
 ## Error: Failed to add submodel: Status.error
 ## InitialUnknown3.fmu (cs)
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## error:   [initializeDependencyGraph_initialUnknowns] InitialUnknown3_cs: resources/0011_InitialUnknown3_cs.fmu: invalid modelDescription.xml: <InitialUnknown valueReference="999"> does not refer to a variable
 ## error:   [NewComponent] InitialUnknown3_cs: Couldn't initialize dependency graph for initial unknowns.
 ## Error: Failed to add submodel: Status.error
 ## InitialUnknown3.fmu (me)
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## error:   [initializeDependencyGraph_initialUnknowns] InitialUnknown3_me: resources/0012_InitialUnknown3_me.fmu: invalid modelDescription.xml: <InitialUnknown valueReference="999"> does not refer to a variable
 ## error:   [NewComponent] InitialUnknown3_me: Couldn't initialize dependency graph for initial unknowns.
 ## Error: Failed to add submodel: Status.error

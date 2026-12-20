@@ -55,8 +55,8 @@ instantiated_model.terminate()
 instantiated_model.delete()
 
 ## Result:
-## warning: Unknown FMI3 base type for var : Binary_input
-## warning: Unknown FMI3 base type for var : Binary_output
+## warning: Skipping unsupported FMI3 Binary variable: Binary_input
+## warning: Skipping unsupported FMI3 Binary variable: Binary_output
 ## info:    No result file will be created
 ## info:    Feedthrough.Float32_continuous_input: 3.0999999046325684
 ## info:    Feedthrough.Float64_continuous_input: 3.3
