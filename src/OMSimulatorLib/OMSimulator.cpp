@@ -152,6 +152,8 @@ int oms_compareSimulationResults(const char* filenameA, const char* filenameB, c
 
 oms_status_enu_t oms_getResultFileSignals(const char* filename, const char ** signalNames)
 {
+  if (!signalNames)
+    return logError("Invalid argument \"signalNames=NULL\"");
   oms::ResultReader* reader = oms::ResultReader::newReader(filename);
   std::string result;  // build string in-place
   for (const auto &signalName : reader->getAllSignals())
@@ -240,6 +242,8 @@ oms_status_enu_t oms_importFile(const char* filename, char** cref)
 
 oms_status_enu_t oms_list(const char* cref_, char** contents)
 {
+  if (!contents)
+    return logError("Invalid argument \"contents=NULL\"");
   oms::ComRef tail(cref_);
   oms::ComRef front = tail.pop_front();
   oms::Model* model = oms::Scope::GetInstance().getModel(front);
@@ -251,6 +255,8 @@ oms_status_enu_t oms_list(const char* cref_, char** contents)
 
 oms_status_enu_t oms_listVariants(const char* cref, char** contents)
 {
+  if (!contents)
+    return logError("Invalid argument \"contents=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
   oms::Model* model = oms::Scope::GetInstance().getModel(front);
@@ -262,6 +268,8 @@ oms_status_enu_t oms_listVariants(const char* cref, char** contents)
 
 oms_status_enu_t oms_exportSnapshot(const char* cref_, char** contents)
 {
+  if (!contents)
+    return logError("Invalid argument \"contents=NULL\"");
   oms::ComRef tail(cref_);
   oms::ComRef front = tail.pop_front();
 
@@ -301,6 +309,8 @@ oms_status_enu_t oms_exportSSMTemplate(const char * cref_, const char * filename
 
 oms_status_enu_t oms_listUnconnectedConnectors(const char* cref_, char** contents)
 {
+  if (!contents)
+    return logError("Invalid argument \"contents=NULL\"");
   oms::ComRef tail(cref_);
   oms::ComRef front = tail.pop_front();
   oms::Model* model = oms::Scope::GetInstance().getModel(front);
@@ -389,16 +399,22 @@ void oms_freeMemory(void* obj)
 
 oms_status_enu_t oms_getElement(const char* cref, oms_element_t** element)
 {
+  if (!element)
+    return logError("Invalid argument \"element=NULL\"");
   return oms::Scope::GetInstance().getElement(oms::ComRef(cref), reinterpret_cast<oms::Element**>(element));
 }
 
 oms_status_enu_t oms_getElements(const char* cref, oms_element_t*** elements)
 {
+  if (!elements)
+    return logError("Invalid argument \"elements=NULL\"");
   return oms::Scope::GetInstance().getElements(oms::ComRef(cref), reinterpret_cast<oms::Element***>(elements));
 }
 
 oms_status_enu_t oms_getFixedStepSize(const char* cref, double* stepSize)
 {
+  if (!stepSize)
+    return logError("Invalid argument \"stepSize=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -468,6 +484,8 @@ oms_status_enu_t oms_addConnector(const char *cref, oms_causality_enu_t causalit
 
 oms_status_enu_t oms_getConnector(const char* cref, oms_connector_t** connector)
 {
+  if (!connector)
+    return logError("Invalid argument \"connector=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef modelCref = tail.pop_front();
   oms::ComRef systemCref = tail.pop_front();
@@ -494,6 +512,8 @@ oms_status_enu_t oms_setCommandLineOption(const char* cmd)
 
 oms_status_enu_t oms_getSystemType(const char* cref, oms_system_enu_t* type)
 {
+  if (!type)
+    return logError("Invalid argument \"type=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef modelCref = tail.pop_front();
 
@@ -513,6 +533,8 @@ oms_status_enu_t oms_getSystemType(const char* cref, oms_system_enu_t* type)
 
 oms_status_enu_t oms_getVariableType(const char* cref, oms_signal_type_enu_t* type)
 {
+  if (!type)
+    return logError("Invalid argument \"type=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -652,6 +674,8 @@ oms_status_enu_t oms_setConnectionLinearTransformation(const char *crefA, const 
 
 oms_status_enu_t oms_getConnections(const char *cref, oms_connection_t ***connections)
 {
+  if (!connections)
+    return logError("Invalid argument \"connections=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef modelCref = tail.pop_front();
   oms::ComRef systemCref = tail.pop_front();
@@ -689,6 +713,8 @@ oms_status_enu_t oms_addBus(const char *cref)
 
 oms_status_enu_t oms_getBus(const char* cref, oms_busconnector_t** busConnector)
 {
+  if (!busConnector)
+    return logError("Invalid argument \"busConnector=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef modelCref = tail.pop_front();
   oms::ComRef systemCref = tail.pop_front();
@@ -847,6 +873,8 @@ oms_status_enu_t oms_duplicateVariant(const char* crefA, const char* crefB)
 
 oms_status_enu_t oms_replaceSubModel(const char* cref, const char* fmuPath, bool dryRun, int* warningCount)
 {
+  if (!warningCount)
+    return logError("Invalid argument \"warningCount=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
   oms::Model* model = oms::Scope::GetInstance().getModel(front);
@@ -863,6 +891,8 @@ oms_status_enu_t oms_replaceSubModel(const char* cref, const char* fmuPath, bool
 
 oms_status_enu_t oms_getComponentType(const char* cref, oms_component_enu_t* type)
 {
+  if (!type)
+    return logError("Invalid argument \"type=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -885,6 +915,8 @@ oms_status_enu_t oms_getComponentType(const char* cref, oms_component_enu_t* typ
 
 oms_status_enu_t oms_getSubModelPath(const char* cref, char** path)
 {
+  if (!path)
+    return logError("Invalid argument \"path=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -907,6 +939,8 @@ oms_status_enu_t oms_getSubModelPath(const char* cref, char** path)
 
 oms_status_enu_t oms_getFMUInfo(const char* cref, const oms_fmu_info_t** fmuInfo)
 {
+  if (!fmuInfo)
+    return logError("Invalid argument \"fmuInfo=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1279,6 +1313,8 @@ oms_status_enu_t oms_exportDependencyGraphs(const char* cref, const char* initia
 
 oms_status_enu_t oms_getReal(const char* cref, double* value)
 {
+  if (!value)
+    return logError("Invalid argument \"value=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1347,6 +1383,8 @@ oms_status_enu_t oms_freeState(const char* cref)
 
 oms_status_enu_t oms_getDirectionalDerivative(const char* unknownCref, const char* knownCref, double* value)
 {
+  if (!value)
+    return logError("Invalid argument \"value=NULL\"");
   oms::ComRef tail(unknownCref);
   oms::ComRef front = tail.pop_front();
 
@@ -1364,6 +1402,10 @@ oms_status_enu_t oms_getDirectionalDerivative(const char* unknownCref, const cha
 
 oms_status_enu_t oms_getResultFile(const char* cref_, char** filename, int* bufferSize)
 {
+  if (!filename)
+    return logError("Invalid argument \"filename=NULL\"");
+  if (!bufferSize)
+    return logError("Invalid argument \"bufferSize=NULL\"");
   oms::ComRef cref(cref_);
 
   if (cref.isValidIdent())
@@ -1380,6 +1422,8 @@ oms_status_enu_t oms_getResultFile(const char* cref_, char** filename, int* buff
 
 oms_status_enu_t oms_getSolver(const char* cref, oms_solver_enu_t* solver)
 {
+  if (!solver)
+    return logError("Invalid argument \"solver=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1398,6 +1442,8 @@ oms_status_enu_t oms_getSolver(const char* cref, oms_solver_enu_t* solver)
 
 oms_status_enu_t oms_getInteger(const char* cref, int* value)
 {
+  if (!value)
+    return logError("Invalid argument \"value=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1415,6 +1461,8 @@ oms_status_enu_t oms_getInteger(const char* cref, int* value)
 
 oms_status_enu_t oms_getBoolean(const char* cref, bool* value)
 {
+  if (!value)
+    return logError("Invalid argument \"value=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1544,6 +1592,8 @@ oms_status_enu_t oms_removeSignalsFromResults(const char* cref, const char* rege
 
 oms_status_enu_t oms_getStartTime(const char* cref, double* startTime)
 {
+  if (!startTime)
+    return logError("Invalid argument \"startTime=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1569,6 +1619,8 @@ oms_status_enu_t oms_setStartTime(const char* cref, double startTime)
 
 oms_status_enu_t oms_getStopTime(const char* cref, double* stopTime)
 {
+  if (!stopTime)
+    return logError("Invalid argument \"stopTime=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1582,6 +1634,8 @@ oms_status_enu_t oms_getStopTime(const char* cref, double* stopTime)
 
 oms_status_enu_t oms_getString(const char* cref, char** value)
 {
+  if (!value)
+    return logError("Invalid argument \"value=NULL\"");
   if (!value)
     return logError("Null-pointer passed to oms_getString");
   *value = nullptr;
@@ -1657,6 +1711,8 @@ oms_status_enu_t oms_setUnit(const char* cref, const char* value)
 
 oms_status_enu_t oms_getTime(const char* cref, double* time)
 {
+  if (!time)
+    return logError("Invalid argument \"time=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1724,6 +1780,8 @@ oms_status_enu_t oms_setVariableStepSize(const char *cref, double initialStepSiz
 
 oms_status_enu_t oms_getModelState(const char* cref, oms_modelState_enu_t* modelState)
 {
+  if (!modelState)
+    return logError("Invalid argument \"modelState=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1737,6 +1795,8 @@ oms_status_enu_t oms_getModelState(const char* cref, oms_modelState_enu_t* model
 
 oms_status_enu_t oms_getTolerance(const char* cref, double* relativeTolerance)
 {
+  if (!relativeTolerance)
+    return logError("Invalid argument \"relativeTolerance=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1755,6 +1815,12 @@ oms_status_enu_t oms_getTolerance(const char* cref, double* relativeTolerance)
 
 oms_status_enu_t oms_getVariableStepSize(const char* cref, double* initialStepSize, double* minimumStepSize, double* maximumStepSize)
 {
+  if (!initialStepSize)
+    return logError("Invalid argument \"initialStepSize=NULL\"");
+  if (!minimumStepSize)
+    return logError("Invalid argument \"minimumStepSize=NULL\"");
+  if (!maximumStepSize)
+    return logError("Invalid argument \"maximumStepSize=NULL\"");
   oms::ComRef tail(cref);
   oms::ComRef front = tail.pop_front();
 
@@ -1778,6 +1844,8 @@ const char* oms_getVersion()
 
 oms_status_enu_t oms_getWorkingDirectory(char** workingDir)
 {
+  if (!workingDir)
+    return logError("Invalid argument \"workingDir=NULL\"");
   *workingDir = (char*)oms::Scope::GetInstance().getWorkingDirectory().c_str();
   return oms_status_ok;
 }
