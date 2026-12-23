@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiTerminalsAndIcons fmiVersion="3.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/modelica/fmi-standard/v3.0.2/schema/fmi3TerminalsAndIcons.xsd">
+  <Terminals>
+    <Terminal name="ports[1]" matchingRule="plug" terminalKind="AcausalPorts.Port">
+      <TerminalMemberVariable variableName="ports[1].m_flow" memberName="m_flow" variableKind="inflow"/>
+      <TerminalMemberVariable variableName="ports[1].p" memberName="p" variableKind="signal"/>
+      <TerminalStreamMemberVariable inStreamMemberName="inStream(Xi_outflow[1])" outStreamMemberName="Xi_outflow[1]" inStreamVariableName="'inStream(ports[1].Xi_outflow[1])'" outStreamVariableName="ports[1].Xi_outflow[1]"/>
+      <TerminalStreamMemberVariable inStreamMemberName="inStream(h_outflow)" outStreamMemberName="h_outflow" inStreamVariableName="'inStream(ports[1].h_outflow)'" outStreamVariableName="ports[1].h_outflow"/>
+    </Terminal>
+    <Terminal name="ports[2]" matchingRule="plug" terminalKind="AcausalPorts.Port">
+      <TerminalMemberVariable variableName="ports[2].m_flow" memberName="m_flow" variableKind="inflow"/>
+      <TerminalMemberVariable variableName="ports[2].p" memberName="p" variableKind="signal"/>
+      <TerminalStreamMemberVariable inStreamMemberName="inStream(Xi_outflow[1])" outStreamMemberName="Xi_outflow[1]" inStreamVariableName="'inStream(ports[2].Xi_outflow[1])'" outStreamVariableName="ports[2].Xi_outflow[1]"/>
+      <TerminalStreamMemberVariable inStreamMemberName="inStream(h_outflow)" outStreamMemberName="h_outflow" inStreamVariableName="'inStream(ports[2].h_outflow)'" outStreamVariableName="ports[2].h_outflow"/>
+    </Terminal>
+  </Terminals>
+</fmiTerminalsAndIcons>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiModelDescription
+  fmiVersion="3.0"
+  modelName="AcausalPorts.Valve"
+  instantiationToken="{db4cf9c0-daee-4810-b0a2-4bd512182c1f}"
+  description="a volume between a fixed resistance and one with the conductance u"
+  version=""
+  generationTool="OpenModelica Compiler v2.0.0-dev.357+gbd76749616.rust"
+  generationDateAndTime="2026-12-23T12:03:15Z"
+  variableNamingConvention="structured"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/modelica/fmi-standard/main/schema/fmi3ModelDescription.xsd">
+  <ModelExchange
+    modelIdentifier="AcausalPortsValve"
+    needsExecutionTool="false"
+    canBeInstantiatedOnlyOncePerProcess="false"
+    canGetAndSetFMUState="true"
+    canSerializeFMUState="true"
+    providesDirectionalDerivatives="false"
+    providesAdjointDerivatives="false"
+    providesPerElementDependencies="false"
+    needsCompletedIntegratorStep="true"/>
+  <LogCategories>
+    <Category name="logEvents" />
+    <Category name="logSingularLinearSystems" />
+    <Category name="logNonlinearSystems" />
+    <Category name="logDynamicStateSelection" />
+    <Category name="logStatusWarning" />
+    <Category name="logStatusDiscard" />
+    <Category name="logStatusError" />
+    <Category name="logStatusFatal" />
+    <Category name="logStatusPending" />
+    <Category name="logAll" />
+    <Category name="logFmi3Call" />
+  </LogCategories>
+  <DefaultExperiment startTime="0.0" stopTime="1.0" tolerance="1e-6" stepSize="0.002"/>
+  <ModelVariables>
+    <Float64 name="time" valueReference="18" causality="independent" variability="continuous" description="Simulation time"/>
+    <Float64 name="bal.p" valueReference="0" initial="exact"  start="1.0"/>
+    <Float64 name="der(bal.p)" valueReference="1"  derivative="0"/>
+    <Float64 name="'inStream(b.Xi_outflow[1])'" valueReference="2" initial="approx"  start="0.0">
+        <Alias name="a.Xi_outflow[1]"/>
+      </Float64>
+    <Float64 name="'inStream(b.h_outflow)'" valueReference="3" initial="approx"  start="0.0">
+        <Alias name="a.h_outflow"/>
+      </Float64>
+    <Float64 name="XiA" valueReference="4" initial="approx"  start="0.0">
+        <Alias name="'inStream(a.Xi_outflow[1])'"/>
+        <Alias name="b.Xi_outflow[1]"/>
+      </Float64>
+    <Float64 name="a.m_flow" valueReference="5" initial="approx"  start="0.0"/>
+    <Float64 name="a.p" valueReference="6" />
+    <Float64 name="b.m_flow" valueReference="7" />
+    <Float64 name="b.p" valueReference="8" initial="approx"  start="0.0"/>
+    <Float64 name="hA" valueReference="10" initial="approx"  start="0.0">
+        <Alias name="'inStream(a.h_outflow)'"/>
+        <Alias name="b.h_outflow"/>
+      </Float64>
+    <Float64 name="u" valueReference="11" causality="input"  start="0.0"/>
+    <Boolean name="_D_daeMode" valueReference="19" causality="structuralParameter" variability="fixed" start="false" description="Set to true to enable DAE mode as defined by FMI-LS-DAE."/>
+    <Float64 name="_D_DAEres4" valueReference="20" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 0"/>
+    <Float64 name="_D_DAEres5" valueReference="21" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 1"/>
+    <Float64 name="_D_DAEres6" valueReference="22" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 2"/>
+    <Float64 name="_D_DAEres7" valueReference="23" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 3"/>
+    <Float64 name="_D_DAEres8" valueReference="24" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 4"/>
+    <Float64 name="_D_DAEres2" valueReference="25" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 5"/>
+    <Float64 name="_D_DAEres3" valueReference="26" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 6"/>
+    <Float64 name="_D_DAEres0" valueReference="27" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 7"/>
+    <Float64 name="_D_DAEres1" valueReference="28" causality="local" variability="continuous" initial="calculated" description="DAE-mode residual 8"/>
+  </ModelVariables>
+  <ModelStructure>
+    <ContinuousStateDerivative valueReference="1"/>
+    <InitialUnknown valueReference="1"/>
+  </ModelStructure>
+</fmiModelDescription>
