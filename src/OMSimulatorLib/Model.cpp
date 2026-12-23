@@ -968,8 +968,12 @@ oms_status_enu_t oms::Model::importFromSnapshot(const Snapshot& snapshot)
             loggingInterval = itAnnotations->attribute("loggingInterval").as_double();
             bufferSize = itAnnotations->attribute("bufferSize").as_int();
 
-            if (oms_status_ok == importSignalFilter(itAnnotations->attribute("signalFilter").as_string(), snapshot))
-              this->signalFilterFilename = itAnnotations->attribute("signalFilter").as_string();
+            // An SSD file without a signal filter (e.g. one written by the
+            // Python API) keeps the default file name: an empty name is not
+            // a file that can be exported.
+            const std::string signalFilter = itAnnotations->attribute("signalFilter").as_string();
+            if (!signalFilter.empty() && oms_status_ok == importSignalFilter(signalFilter, snapshot))
+              this->signalFilterFilename = signalFilter;
           }
         }
       }
@@ -1080,7 +1084,8 @@ oms_status_enu_t oms::Model::exportToFile(const std::string& filename) const
   //        -j  exclude path. store only the file name
 
   std::vector<std::string> resources;
-  writeAllResourcesToFilesystem(resources, snapshot);
+  if (oms_status_ok != writeAllResourcesToFilesystem(resources, snapshot))
+    return oms_status_error;
 
   /*
    * remove duplicates resources which is basically a fmu with multiple instances
@@ -1110,14 +1115,14 @@ oms_status_enu_t oms::Model::exportToFile(const std::string& filename) const
   return oms_status_ok;
 }
 
-void oms::Model::writeAllResourcesToFilesystem(std::vector<std::string>& resources, Snapshot& snapshot) const
+oms_status_enu_t oms::Model::writeAllResourcesToFilesystem(std::vector<std::string>& resources, Snapshot& snapshot) const
 {
   // get all files from snapshot and save the document (eg.) ssd, ssv and signalFilter
   snapshot.getResources(resources);
   for (auto const &filename : resources)
   {
     if (oms_status_ok != snapshot.writeResourceNode(filename, filesystem::path(tempDir)))
-      logError("failed to export \"" + filename + " to directory " + tempDir);
+      return logError("failed to export \"" + filename + "\" to directory " + tempDir);
   }
 
   // get all the variants and its resources
@@ -1160,6 +1165,8 @@ void oms::Model::writeAllResourcesToFilesystem(std::vector<std::string>& resourc
       resources.push_back(file);
     }
   }
+
+  return oms_status_ok;
 }
 
 oms_status_enu_t oms::Model::setStartTime(double value)

@@ -120,7 +120,7 @@ namespace oms
     bool copyResources() {return copy_resources;}
 
     oms::Element** getElements() {return system ? &elements[0] : nullptr;}
-    void writeAllResourcesToFilesystem(std::vector<std::string>& resources, Snapshot& snapshot) const;
+    oms_status_enu_t writeAllResourcesToFilesystem(std::vector<std::string>& resources, Snapshot& snapshot) const;
 
     oms_status_enu_t instantiate();
     oms_status_enu_t initialize();
