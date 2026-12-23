@@ -315,7 +315,11 @@ oms_status_enu_t oms::System::addSubModel(const oms::ComRef& cref, const std::st
     // unpack the modelDescription.xml in memory to detect the fmiVersion
     std::string fmiVersion = "";
     if (extension == ".fmu")
+    {
       fmiVersion = getFmiVersion(path);
+      if (fmiVersion.empty())
+        return oms_status_error;
+    }
 
     if (extension == ".fmu" && oms_system_wc == type && fmiVersion == "2.0")
       component = ComponentFMUCS::NewComponent(cref, this, path_.string());
@@ -385,13 +389,19 @@ std::string oms::System::getFmiVersion(const std::string& path)
 {
   // unpack the modelDescription.xml in memory to detect the fmiVersion
   const char* modelDescription = ::miniunz_onefile_to_memory(path.c_str(), "modelDescription.xml");
+  const std::string name = Flags::SuppressPath() ? filesystem::path(path).filename().generic_string() : path;
   if (!modelDescription)
-    logError("failed to extract \"modelDescription.xml\" from \"" + path + "\"");
+  {
+    logError("failed to extract \"modelDescription.xml\" from \"" + name + "\"");
+    return "";
+  }
   oms::Snapshot snapshot;
-  oms_status_enu_t status = snapshot.importResourceMemory("modelDescription.xml", modelDescription);
-  const pugi::xml_node node = snapshot.getResourceNode("modelDescription.xml");
-  std::string fmiVersion = node.attribute("fmiVersion").as_string();
+  std::string fmiVersion;
+  if (oms_status_ok == snapshot.importResourceMemory("modelDescription.xml", modelDescription))
+    fmiVersion = snapshot.getResourceNode("modelDescription.xml").attribute("fmiVersion").as_string();
   ::miniunz_free(modelDescription);
+  if (fmiVersion.empty())
+    logError("failed to read the fmiVersion from \"modelDescription.xml\" of \"" + name + "\"");
   return fmiVersion;
 }
 
@@ -944,6 +954,8 @@ oms_status_enu_t oms::System::importFromSnapshot(const pugi::xml_node& node, con
             std::string source = itElements->attribute("source").as_string();
             filesystem::path modelDescriptionPath = filesystem::path(getModel().getTempDirectory()) / filesystem::path(source);
             std::string fmiVersion = getFmiVersion(modelDescriptionPath.generic_string());
+            if (fmiVersion.empty())
+              return oms_status_error;
 
             if (getType() == oms_system_wc && fmiVersion == "2.0")
               component = ComponentFMUCS::NewComponent(*itElements, this, sspVersion, snapshot, variantName);
