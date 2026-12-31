@@ -237,8 +237,9 @@ def parseMappingEntries(root):
     ## find ssc:LinearTransformation in the same mapping entry
     linearTransformation_node = mapping.find("ssc:LinearTransformation", namespaces=namespace.ns)
     if linearTransformation_node is not None:
-      factor = linearTransformation_node.get("factor")
-      offset = linearTransformation_node.get("offset")
+      # both attributes are optional, with these defaults in the SSP schema
+      factor = linearTransformation_node.get("factor", "1.0")
+      offset = linearTransformation_node.get("offset", "0.0")
       linearTransformation = LinearTransformation(factor, offset)
     ##TODO add support for other GTTransformation such as BooleanMappingTransformation, IntegerMappingTransformation and EnumerationMappingTransformation
     mappingEntry[source].append({"target": target, "linearTransformation": linearTransformation})

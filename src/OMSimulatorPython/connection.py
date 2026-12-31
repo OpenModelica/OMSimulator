@@ -127,8 +127,9 @@ class Connection:
 
       linear_transformation = connection.find("ssc:LinearTransformation", namespaces=namespace.ns)
       if linear_transformation is not None:
-        factor = linear_transformation.get("factor")
-        offset = linear_transformation.get("offset")
+        # both attributes are optional, with these defaults in the SSP schema
+        factor = linear_transformation.get("factor", "1.0")
+        offset = linear_transformation.get("offset", "0.0")
         root.connections[-1].linearTransformation = LinearTransformation(factor, offset)
 
   @staticmethod

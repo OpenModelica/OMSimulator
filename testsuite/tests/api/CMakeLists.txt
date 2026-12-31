@@ -30,6 +30,7 @@ oms_add_test(
   invalidSSD.py
   invalidDerivative.py
   invalidSSV.py
+  linearTransformationDefaults1.py
   listSSVReference1.py
   LOC.py
   modelStructureInvalidIndex.py
