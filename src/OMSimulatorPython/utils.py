@@ -101,7 +101,8 @@ def parseElements(node, resources = None):
     Connection.importFromNode(system, elements[name]) # parse connections for the sub-system
 
   for component in elements_node.findall("ssd:Component", namespaces=namespace.ns):
-    comp_type = component.get("type")
+    # the type is optional, a component without one is an FMU
+    comp_type = component.get("type", "application/x-fmu-sharedlibrary")
     name = CRef(component.get("name"))
     source = component.get("source")
     # a component without a source has no source attribute; older OMSimulator
@@ -139,6 +140,8 @@ def parseElements(node, resources = None):
       elements[name] = ComponentTable(name, source)
       elements[name].connectors = Connector.importFromNode(component)
       elements[name].elementgeometry = ElementGeometry.importFromNode(component)
+    else:
+      logger.warning(f"Component '{name}' is left out: unsupported type '{comp_type}'")
 
   return elements
 
