@@ -158,7 +158,7 @@ def _runFMU(path: Path, args: argparse.Namespace) -> None:
     fmu.setSolver('ma')
   elif args.solver is not None:
     fmu.setSolver(args.solver)
-  fmu.setResultFile(args.resultFile or f"{path.stem}_res.mat")
+  fmu.setResultFile(f"{path.stem}_res.mat" if args.resultFile is None else args.resultFile)
 
   exp = fmu.appliedExperiment
   kind_str = _FMU_KIND_STR.get(fmu.mode, fmu.mode)
@@ -251,7 +251,7 @@ def main(argv=None) -> int:
   _addOption(parser, '--numProcs', 1, 'Specify the maximum number of processors to use (0=auto, 1=default)', type=int)
   _addOption(parser, '--progressBar', 'false', 'Show a progress bar for the simulation progress in the terminal', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--realTime', 'false', 'Enable experimental feature for (soft) real-time co-simulation', action=argparse.BooleanOptionalAction)
-  _addOption(parser, '--resultFile', "the model name plus '_res.mat'", 'Specify the name of the output result file')
+  _addOption(parser, '--resultFile', "the model name plus '_res.mat'", 'Specify the name of the output result file; an empty name writes no result file')
   _addOption(parser, '--skipCSVHeader', 'true', 'Skip the CSV delimiter row in the header of .csv result files', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--solver', 'cvode', "Set the solver for model-exchange FMUs (.fmu, mode=me only). 'ida' is the DAE mode of fmi-ls-dae and is selected on its own for an FMU that declares a DAE formulation", choices=['euler', 'cvode', 'ida'])
   _addOption(parser, '--solverStats', 'false', 'Add solver stats to the result file, e.g., step size; not supported for all solvers', action=argparse.BooleanOptionalAction)
