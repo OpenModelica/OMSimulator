@@ -35,6 +35,7 @@
 
 #include "MATWriter.h"
 
+#include "Flags.h"
 #include "Logging.h"
 #include "MatVer4.h"
 #include "ResultWriter.h"
@@ -51,7 +52,10 @@
 
 oms::MATWriter::MATWriter(unsigned int bufferSize)
   : ResultWriter(bufferSize),
-    pFile(NULL)
+    pFile(NULL),
+    pos_data_2(0),
+    nPoints(0),
+    skipHeaderUpdate(false)
 {
 }
 
@@ -198,6 +202,8 @@ bool oms::MATWriter::createFile(const std::string& filename, double startTime, d
   //  Data Type: IEEE 754 double-precision
   pos_data_2 = ftell(pFile);
   writeMatVer4Matrix(pFile, "data_2", 1 + signals.size(), 0, NULL, MatVer4Type_DOUBLE);
+  nPoints = 0;
+  skipHeaderUpdate = Flags::SkipMATHeaderUpdate();
 
   return true;
 }
@@ -207,6 +213,7 @@ void oms::MATWriter::closeFile()
   if (pFile)
   {
     writeFile();
+    setMatVer4Cols(pFile, pos_data_2, nPoints);
     fclose(pFile);
     pFile = NULL;
   }
@@ -214,6 +221,9 @@ void oms::MATWriter::closeFile()
 
 void oms::MATWriter::writeFile()
 {
-  appendMatVer4Matrix(pFile, pos_data_2, "data_2", 1 + signals.size(), nEmits, data_2, MatVer4Type_DOUBLE);
+  fwrite(data_2, sizeof(double), (1 + signals.size()) * nEmits, pFile);
+  nPoints += nEmits;
+  if (!skipHeaderUpdate)
+    setMatVer4Cols(pFile, pos_data_2, nPoints);
   fflush(pFile);
 }

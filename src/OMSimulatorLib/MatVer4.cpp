@@ -42,6 +42,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <string>
+
 const char isBigEndian()
 {
   union
@@ -87,26 +89,14 @@ void oms::writeMatVer4Matrix(FILE* file, const char* name, size_t rows, size_t c
   fwrite(matrixData, size, rows * cols, file);
 }
 
-void oms::appendMatVer4Matrix(FILE* file, long position, const char* name, size_t rows, size_t cols, const void* matrixData, MatVer4Type_t type)
+void oms::setMatVer4Cols(FILE* file, long position, size_t cols)
 {
-  MatVer4Header header;
-  size_t size = sizeofMatVer4Type(type);
+  const unsigned int ncols = (unsigned int) cols;
 
   long eof = ftell(file);
-  fseek(file, position, SEEK_SET);
-  fread(&header, sizeof(MatVer4Header), 1, file);
-
-  assert(header.type == (isBigEndian() ? 1000 : 0) + type);
-  assert(header.mrows == rows);
-  assert(header.imagf == 0);
-  assert(header.namelen == strlen(name) + 1);
-
-  header.ncols += (unsigned int) cols;
-
-  fseek(file, position, SEEK_SET);
-  fwrite(&header, sizeof(MatVer4Header), 1, file);
+  fseek(file, position + (long) offsetof(MatVer4Header, ncols), SEEK_SET);
+  fwrite(&ncols, sizeof(ncols), 1, file);
   fseek(file, eof, SEEK_SET);
-  fwrite(matrixData, size, rows * cols, file);
 }
 
 oms::MatVer4Matrix* oms::readMatVer4Matrix(FILE* file)
@@ -117,11 +107,21 @@ oms::MatVer4Matrix* oms::readMatVer4Matrix(FILE* file)
 
   fread(&matrix->header, sizeof(MatVer4Header), 1, file);
 
-  // skip name
-  fseek(file, matrix->header.namelen, SEEK_CUR);
+  std::string name(matrix->header.namelen, '\0');
+  fread(&name[0], sizeof(char), name.size(), file);
 
   MatVer4Type_t type = (MatVer4Type_t) (matrix->header.type % 100);
   size_t size = sizeofMatVer4Type(type);
+
+  // The header of an unfinished result file has 0 points.
+  if (matrix->header.ncols == 0 && matrix->header.mrows > 0 && strcmp(name.c_str(), "data_2") == 0)
+  {
+    long begin = ftell(file);
+    fseek(file, 0, SEEK_END);
+    matrix->header.ncols = (unsigned int) ((ftell(file) - begin) / (matrix->header.mrows * size));
+    fseek(file, begin, SEEK_SET);
+  }
+
   matrix->data = malloc(matrix->header.mrows * matrix->header.ncols * size);
   if (!matrix->data)
     return NULL;

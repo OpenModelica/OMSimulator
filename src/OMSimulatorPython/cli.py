@@ -190,7 +190,7 @@ _NATIVE_OPTIONS = (
   'directionalDerivatives', 'dumpAlgLoops', 'emitEvents', 'ignoreInitialUnknowns',
   'ignoreUnitMismatch', 'initialStepSize', 'inputExtrapolation', 'intervals', 'logFile', 'logLevel',
   'master', 'maxEventIteration', 'maxLoopIteration', 'minimumStepSize', 'numProcs',
-  'progressBar', 'realTime', 'skipCSVHeader', 'solverStats', 'stripRoot',
+  'progressBar', 'realTime', 'skipCSVHeader', 'skipMATHeaderUpdate', 'solverStats', 'stripRoot',
   'tempDir', 'timeout', 'wallTime', 'workingDir', 'zeroNominal',
 )
 
@@ -253,6 +253,7 @@ def main(argv=None) -> int:
   _addOption(parser, '--realTime', 'false', 'Enable experimental feature for (soft) real-time co-simulation', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--resultFile', "the model name plus '_res.mat'", 'Specify the name of the output result file; an empty name writes no result file')
   _addOption(parser, '--skipCSVHeader', 'true', 'Skip the CSV delimiter row in the header of .csv result files', action=argparse.BooleanOptionalAction)
+  _addOption(parser, '--skipMATHeaderUpdate', 'false', 'Write the number of points in the header of .mat result files only at the end of the simulation. This is faster, but the header says 0 until then, and not all tools can read such a file', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--solver', 'cvode', "Set the solver for model-exchange FMUs (.fmu, mode=me only). 'ida' is the DAE mode of fmi-ls-dae and is selected on its own for an FMU that declares a DAE formulation", choices=['euler', 'cvode', 'ida'])
   _addOption(parser, '--solverStats', 'false', 'Add solver stats to the result file, e.g., step size; not supported for all solvers', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--startTime', 'from the model', 'Specify the start time', type=float)
