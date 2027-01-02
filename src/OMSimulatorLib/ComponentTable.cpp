@@ -41,7 +41,6 @@
 #include "ssd/Tags.h"
 #include "System.h"
 
-#include <regex>
 
 oms::ComponentTable::ComponentTable(const ComRef& cref, System* parentSystem, const std::string& path)
   : oms::Component(cref, oms_component_table, parentSystem, path), resultReader(NULL)
@@ -424,34 +423,11 @@ oms_status_enu_t oms::ComponentTable::updateSignals(ResultWriter& resultWriter)
   return oms_status_ok;
 }
 
-oms_status_enu_t oms::ComponentTable::addSignalsToResults(const char* regex)
+void oms::ComponentTable::setSignalsInResults(const SignalMatcher& matches, bool enabled)
 {
-  std::regex exp(regex);
   for (auto& x: exportSeries)
-  {
-    if (x.second)
-      continue;
-
-    if (regex_match(std::string(getFullCref() + x.first), exp))
-      x.second = true;
-  }
-
-  return oms_status_ok;
-}
-
-oms_status_enu_t oms::ComponentTable::removeSignalsFromResults(const char* regex)
-{
-  std::regex exp(regex);
-  for (auto& x: exportSeries)
-  {
-    if (!x.second)
-      continue;
-
-    if (regex_match(std::string(getFullCref() + x.first), exp))
-      x.second = false;
-  }
-
-  return oms_status_ok;
+    if (x.second != enabled && matches(std::string(getFullCref() + x.first)))
+      x.second = enabled;
 }
 
 oms_status_enu_t oms::ComponentTable::saveState()

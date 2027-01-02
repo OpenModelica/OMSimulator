@@ -82,6 +82,10 @@ refer to :ref:`OMSimulator Flags <omsimulator-flags>`.
    * - ``--resultFile``
      - ``FILE``
      - Override the result file name. With an empty name, no result file is written.
+   * - ``--resultVariables``
+     - ``FILE``
+     - Write only the variables listed in this file to the result file, one
+       name per line (only for FMUs).
    * - ``--startTime``
      - ``TIME``
      - Override the simulation start time.

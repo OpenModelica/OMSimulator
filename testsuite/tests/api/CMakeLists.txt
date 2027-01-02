@@ -41,6 +41,7 @@ oms_add_test(
   ResultReader.py
   rename1.py
   ReplaceComponent1.py
+  resultVariables1.py
   setMappingSSM1.py
   setMappingSSM2.py
   setMappingSSM3.py

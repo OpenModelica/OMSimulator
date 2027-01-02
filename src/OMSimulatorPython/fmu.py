@@ -910,6 +910,15 @@ class FMU:
     if status != Status.ok:
       raise RuntimeError(f"Failed to setResultFile {filename}: {status}")
 
+  def setResultVariables(self, names):
+    '''Write only these variables of the FMU to the result file.'''
+    if self.fmuInstantiated is False:
+      raise RuntimeError("FMU must be instantiated before setting result variables")
+
+    status = Capi.setResultSignals(self.instanceName, [f"{self.instanceName}.{name}" for name in names])
+    if status != Status.ok:
+      raise RuntimeError(f"Failed to set result variables: {status}")
+
   def initialize(self):
     if self.fmuInstantiated is False:
       raise RuntimeError("FMU must be instantiated before initialization")

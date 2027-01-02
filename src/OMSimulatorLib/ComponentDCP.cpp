@@ -47,7 +47,6 @@
 #include "dcp/logic/DcpManagerMaster.hpp"
 
 #include <fmi4c.h>
-#include <regex>
 #include <unordered_set>
 #include <cmath>
 #include <iostream>
@@ -264,23 +263,9 @@ oms::Component* oms::ComponentDCP::NewComponent(const pugi::xml_node& node, oms:
     return component;
 }
 
-oms_status_enu_t oms::ComponentDCP::addSignalsToResults(const char *regex)
+void oms::ComponentDCP::setSignalsInResults(const SignalMatcher& matches, bool enabled)
 {
-    std::regex exp(regex);
-    for (unsigned int i=0; i<allVariables.size(); ++i)
-    {
-        if (exportVariables[i])
-            continue;
-
-        auto const &var = allVariables[i];
-        if(regex_match(std::string(getFullCref() + var.getCref()), exp))
-        {
-            //logInfo("added \"" + std::string(getFullCref() + var.getCref()) + "\" to results");
-            exportVariables[i] = true;
-        }
-    }
-
-    return oms_status_ok;
+    setVariablesInResults(matches, enabled, allVariables, "", exportVariables);
 }
 
 oms_status_enu_t oms::ComponentDCP::exportToSSD(pugi::xml_node &node, Snapshot &snapshot, std::string variantName) const
@@ -314,12 +299,6 @@ oms_status_enu_t oms::ComponentDCP::instantiate()
 }
 
 oms_status_enu_t oms::ComponentDCP::registerSignalsForResultFile(ResultWriter &resultFile)
-{
-    // Not sure if this is needed
-    return oms_status_ok;
-}
-
-oms_status_enu_t oms::ComponentDCP::removeSignalsFromResults(const char *regex)
 {
     // Not sure if this is needed
     return oms_status_ok;

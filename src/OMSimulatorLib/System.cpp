@@ -60,7 +60,6 @@
 #include <dcp/helper/LogHelper.hpp>
 #include <dcp/log/OstreamLog.hpp>
 
-#include <regex>
 
 oms::System::System(const oms::ComRef& cref, oms_system_enu_t type, oms::Model* parentModel, oms::System* parentSystem, oms_solver_enu_t solverMethod)
   : element(oms_element_system, cref), cref(cref), type(type), parentModel(parentModel), parentSystem(parentSystem), solverMethod(solverMethod), dcpLog(std::cout)
@@ -2554,70 +2553,17 @@ oms_status_enu_t oms::System::updateSignals(ResultWriter& resultFile)
   return oms_status_ok;
 }
 
-oms_status_enu_t oms::System::addSignalsToResults(const char* regex)
+void oms::System::setSignalsInResults(const SignalMatcher& matches, bool enabled)
 {
-  try
-  {
-    std::regex exp(regex);
-    for (auto& x: exportConnectors)
-    {
-      if (x.second)
-        continue;
-
-      if (regex_match(std::string(x.first), exp))
-      {
-        //logInfo("added \"" + std::string(x.first) + "\" to results");
-        x.second = true;
-      }
-    }
-  }
-  catch (std::regex_error& e)
-  {
-    return logError("invalid regular expression");
-  }
+  for (auto& x: exportConnectors)
+    if (x.second != enabled && matches(std::string(x.first)))
+      x.second = enabled;
 
   for (const auto& component : components)
-    if (oms_status_ok != component.second->addSignalsToResults(regex))
-      return oms_status_error;
+    component.second->setSignalsInResults(matches, enabled);
 
   for (const auto& subsystem : subsystems)
-    if (oms_status_ok != subsystem.second->addSignalsToResults(regex))
-      return oms_status_error;
-
-  return oms_status_ok;
-}
-
-oms_status_enu_t oms::System::removeSignalsFromResults(const char* regex)
-{
-  try
-  {
-    std::regex exp(regex);
-    for (auto& x: exportConnectors)
-    {
-      if (!x.second)
-        continue;
-
-      if (regex_match(std::string(x.first), exp))
-      {
-        //logInfo("removed \"" + std::string(x.first) + "\" from results");
-        x.second = false;
-      }
-    }
-  }
-  catch (std::regex_error& e)
-  {
-    return logError("invalid regular expression");
-  }
-
-  for (const auto& component : components)
-    if (oms_status_ok != component.second->removeSignalsFromResults(regex))
-      return oms_status_error;
-
-  for (const auto& subsystem : subsystems)
-    if (oms_status_ok != subsystem.second->removeSignalsFromResults(regex))
-      return oms_status_error;
-
-  return oms_status_ok;
+    subsystem.second->setSignalsInResults(matches, enabled);
 }
 
 bool oms::System::useThreadPool()

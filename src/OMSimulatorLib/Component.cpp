@@ -140,6 +140,14 @@ oms::Component::~Component()
       delete connector;
 }
 
+void oms::Component::setVariablesInResults(const SignalMatcher& matches, bool enabled, const std::vector<Variable>& variables, const std::string& exportName, std::vector<bool>& exportVariables) const
+{
+  const ComRef prefix = exportName.empty() ? getFullCref() : ComRef(exportName);
+  for (size_t i = 0; i < variables.size(); ++i)
+    if (exportVariables[i] != enabled && matches(std::string(prefix + variables[i].getCref())))
+      exportVariables[i] = enabled;
+}
+
 oms::ComRef oms::Component::getFullCref() const
 {
   return parentSystem->getFullCref() + cref;

@@ -37,6 +37,7 @@
 #define _OMS_RESULTWRITER_H_
 
 #include "ComRef.h"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -68,6 +69,9 @@ namespace oms
     Signal signal;
     SignalValue_t value;
   };
+
+  /// Decides by the name in the result file whether a signal is selected.
+  typedef std::function<bool(const std::string& name)> SignalMatcher;
 
   class ResultWriter
   {

@@ -47,6 +47,8 @@
 #include <pugixml.hpp>
 
 #include <ctpl_stl.h>
+#include <string>
+#include <unordered_set>
 
 #include <dcp/model/constant/DcpError.hpp>
 #include <dcp/model/constant/DcpState.hpp>
@@ -152,7 +154,7 @@ namespace oms
     oms_status_enu_t emit(double time, bool force=false, bool* emitted=NULL);
     oms_status_enu_t addSignalsToResults(const char* regex);
     oms_status_enu_t removeSignalsFromResults(const char* regex);
-    std::string escapeSpecialCharacters(const std::string& regex);
+    void setResultSignals(const std::unordered_set<std::string>& names); ///< write only these signals to the result file
 
     bool validState(int validStates) const {return (modelState & validStates);}
 

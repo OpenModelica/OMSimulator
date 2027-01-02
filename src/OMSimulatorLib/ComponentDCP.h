@@ -72,13 +72,12 @@ public:
     const DCPInfo* getDCPInfo() const {return &(this->dcpInfo);}
     
 
-    oms_status_enu_t addSignalsToResults(const char* regex);
+    void setSignalsInResults(const SignalMatcher& matches, bool enabled);
     oms_status_enu_t exportToSSD(pugi::xml_node& node, Snapshot& snapshot, std::string variantName) const;
     oms_status_enu_t initialize();
     oms_status_enu_t instantiate();
     oms_status_enu_t stepUntil(double stopTime) { return oms_status_ok; }
     oms_status_enu_t registerSignalsForResultFile(ResultWriter& resultFile);
-    oms_status_enu_t removeSignalsFromResults(const char* regex);
     oms_status_enu_t reset();
     oms_status_enu_t terminate();
     oms_status_enu_t updateSignals(ResultWriter& resultWriter);
