@@ -81,7 +81,7 @@ refer to :ref:`OMSimulator Flags <omsimulator-flags>`.
      - Description
    * - ``--resultFile``
      - ``FILE``
-     - Override the result file name.
+     - Override the result file name. With an empty name, no result file is written.
    * - ``--startTime``
      - ``TIME``
      - Override the simulation start time.

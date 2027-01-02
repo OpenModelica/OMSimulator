@@ -1,4 +1,5 @@
 oms_add_test(
+  cliEmptyResultFile.py
   componentNoSource1.py
   componentNoSource2.py
   create_ssp_file.py
