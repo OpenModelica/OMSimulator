@@ -65,7 +65,7 @@ jobs:
       - uses: ./.github/actions/version
       - name: Package
         run: (cd install/ && tar czf "../OMSimulator-linux-amd64-$OMS_VERSION.tar.gz" *)
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-amd64
           path: OMSimulator-linux-amd64-*.tar.gz
@@ -76,7 +76,7 @@ jobs:
         run: |
           cmake --build build/ --target install-docs
           (cd install/share/doc && zip -qr "../../../OMSimulator-doc-$OMS_VERSION.zip" *)
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: doc
           path: OMSimulator-doc-*.zip
@@ -133,7 +133,7 @@ jobs:
       - uses: ./.github/actions/version
       - name: Package
         run: (cd install/ && tar czf "../OMSimulator-linux-jammy-amd64-$OMS_VERSION.tar.gz" *)
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-jammy-amd64
           path: OMSimulator-linux-jammy-amd64-*.tar.gz
