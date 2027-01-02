@@ -53,6 +53,7 @@
 #include <algorithm> /* std::unique and std::find are defined here */
 #include <cmath>
 #include <fstream>  //Only for debug output, can remove later
+#include <regex>
 
 #include <dcp/xml/DcpSlaveDescriptionElements.hpp>
 #include <dcp/model/constant/DcpLogLevel.hpp>
@@ -1764,20 +1765,40 @@ oms_status_enu_t oms::Model::getResultFile(char** filename, int* bufferSize)
   return oms_status_ok;
 }
 
+static oms_status_enu_t setSignalsInResults(oms::System* system, const char* regex, bool enabled)
+{
+  if (!system)
+    return oms_status_ok;
+
+  try
+  {
+    const std::regex exp(regex);
+    system->setSignalsInResults([&exp](const std::string& name) { return std::regex_match(name, exp); }, enabled);
+  }
+  catch (const std::regex_error&)
+  {
+    return logError("invalid regular expression");
+  }
+  return oms_status_ok;
+}
+
 oms_status_enu_t oms::Model::addSignalsToResults(const char* regex)
 {
-  if (system)
-    if (oms_status_ok != system->addSignalsToResults(regex))
-      return oms_status_error;
-  return oms_status_ok;
+  return setSignalsInResults(system, regex, true);
 }
 
 oms_status_enu_t oms::Model::removeSignalsFromResults(const char* regex)
 {
-  if (system)
-    if (oms_status_ok != system->removeSignalsFromResults(regex))
-      return oms_status_error;
-  return oms_status_ok;
+  return setSignalsInResults(system, regex, false);
+}
+
+void oms::Model::setResultSignals(const std::unordered_set<std::string>& names)
+{
+  if (!system)
+    return;
+
+  system->setSignalsInResults([&names](const std::string& name) { return names.count(name) == 0; }, false);
+  system->setSignalsInResults([&names](const std::string& name) { return names.count(name) > 0; }, true);
 }
 
 void oms::Model::exportSignalFilter(Snapshot& snapshot) const
@@ -1858,27 +1879,6 @@ void oms::Model::exportEnumerationDefinitionsToSSD(pugi::xml_node& node) const
 
 }
 
-std::string oms::Model::escapeSpecialCharacters(const std::string& regex)
-{
-  std::string escapedRegex;
-  for (char c : regex)
-  {
-    /* https://github.com/OpenModelica/OMSimulator/issues/1320
-       If the character is a special regex character, add a backslash before it
-      (e.g) model.root.A.a[1] => model\.root\.A\.a\[1\]
-            model.root.testArray.der(x)=>model\.root\.testArray\.der\(x\)
-    */
-    if (c == '.' || c == '[' || c == ']' || c == '(' || c == ')' ||
-        c == '{' || c == '}' || c == '*' || c == '+' || c == '?' ||
-        c == '^' || c == '$' || c == '|')
-    {
-      escapedRegex += '\\'; // Add escape character
-    }
-    escapedRegex += c; // Add the original character
-  }
-  return escapedRegex;
-}
-
 oms_status_enu_t oms::Model::importSignalFilter(const std::string& filename, const Snapshot& snapshot)
 {
 
@@ -1900,12 +1900,13 @@ oms_status_enu_t oms::Model::importSignalFilter(const std::string& filename, con
   if (!oms_signalfilter)
     return oms_status_error;
 
-  removeSignalsFromResults(".*"); // disable all signals
+  std::unordered_set<std::string> names;
   for (pugi::xml_node_iterator it = oms_signalfilter.begin(); it != oms_signalfilter.end(); ++it)
   {
     if (std::string(it->name()) == oms::ssp::Version1_0::oms_Variable)
-      addSignalsToResults(escapeSpecialCharacters(it->attribute("name").as_string()).c_str());
+      names.insert(it->attribute("name").as_string());
   }
+  setResultSignals(names);
 
   return oms_status_ok;
 }

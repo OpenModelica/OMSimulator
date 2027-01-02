@@ -165,6 +165,8 @@ class capi:
     self.obj.oms_setSolver.restype = ctypes.c_int
     self.obj.oms_setResultFile.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
     self.obj.oms_setResultFile.restype = ctypes.c_int
+    self.obj.oms_setResultSignals.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]
+    self.obj.oms_setResultSignals.restype = ctypes.c_int
     self.obj.oms_setStartTime.argtypes = [ctypes.c_char_p, ctypes.c_double]
     self.obj.oms_setStartTime.restype = ctypes.c_int
     self.obj.oms_setStopTime.argtypes = [ctypes.c_char_p, ctypes.c_double]
@@ -350,6 +352,12 @@ class capi:
     '''Set the result file for a model or system.
     The bufferSize specifies how many values are buffered before writing to the file.'''
     status = self.obj.oms_setResultFile(cref.encode(), filename.encode(), bufferSize)
+    return Status(status)
+
+  def setResultSignals(self, cref, names) -> Status:
+    '''Write only the signals with these names to the result file.'''
+    array = (ctypes.c_char_p * len(names))(*(name.encode() for name in names))
+    status = self.obj.oms_setResultSignals(cref.encode(), array, len(names))
     return Status(status)
 
   def setStartTime(self, cref, startTime) -> Status:

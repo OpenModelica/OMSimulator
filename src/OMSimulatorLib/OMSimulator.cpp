@@ -1590,6 +1590,19 @@ oms_status_enu_t oms_removeSignalsFromResults(const char* cref, const char* rege
   return model->removeSignalsFromResults(regex);
 }
 
+oms_status_enu_t oms_setResultSignals(const char* cref, const char* const* names, int nNames)
+{
+  oms::ComRef tail(cref);
+  oms::ComRef front = tail.pop_front();
+
+  oms::Model* model = oms::Scope::GetInstance().getModel(front);
+  if (!model)
+    return logError_ModelNotInScope(front);
+
+  model->setResultSignals(std::unordered_set<std::string>(names, names + nNames));
+  return oms_status_ok;
+}
+
 oms_status_enu_t oms_getStartTime(const char* cref, double* startTime)
 {
   if (!startTime)

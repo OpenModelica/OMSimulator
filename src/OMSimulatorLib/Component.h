@@ -66,7 +66,7 @@ namespace oms
   public:
     virtual ~Component();
 
-    virtual oms_status_enu_t addSignalsToResults(const char* regex) = 0;
+    virtual void setSignalsInResults(const SignalMatcher& matches, bool enabled) = 0;
     virtual oms_status_enu_t exportToSSD(pugi::xml_node& node, Snapshot& snapshot, std::string variantName) const = 0;
     virtual oms_status_enu_t exportToSSV(pugi::xml_node& ssvNode) { return logError_NotImplemented; }
     virtual void getFilteredUnitDefinitionsToSSD(std::map<std::string, std::map<std::string, std::string>>& unitDefinitions) { return ; }
@@ -76,7 +76,6 @@ namespace oms
     virtual oms_status_enu_t initialize() = 0;
     virtual oms_status_enu_t instantiate() = 0;
     virtual oms_status_enu_t registerSignalsForResultFile(ResultWriter& resultFile) = 0;
-    virtual oms_status_enu_t removeSignalsFromResults(const char* regex) = 0;
     virtual oms_status_enu_t reset() = 0;
     virtual oms_status_enu_t terminate() = 0;
     virtual oms_status_enu_t updateSignals(ResultWriter& resultWriter) = 0;
@@ -177,6 +176,9 @@ namespace oms
     // stop the compiler generating methods copying the object
     Component(Component const&);            ///< not implemented
     Component& operator=(Component const&); ///< not implemented
+
+    /// Applies setSignalsInResults to the variables of an FMU.
+    void setVariablesInResults(const SignalMatcher& matches, bool enabled, const std::vector<Variable>& variables, const std::string& exportName, std::vector<bool>& exportVariables) const;
 
     virtual oms_status_enu_t renameValues(const ComRef& oldCref, const ComRef& newCref) { return oms_status_ok; }
 

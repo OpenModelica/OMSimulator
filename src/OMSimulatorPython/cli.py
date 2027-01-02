@@ -172,6 +172,13 @@ def _runFMU(path: Path, args: argparse.Namespace) -> None:
     f'- stepSize  : {exp["stepSize"]:.6g}'
   )
 
+  if args.resultVariables is not None:
+    names = set(args.resultVariables.read_text(encoding='utf-8').splitlines()) - {''}
+    unknown = names.difference(str(var.name) for var in fmu.variables)
+    if unknown:
+      _logInfo(f"{len(unknown)} of {len(names)} variables in {args.resultVariables.name} are not in the FMU, e.g. {min(unknown)}")
+    fmu.setResultVariables(names)
+
   fmu.initialize()
   fmu.simulate()
   fmu.terminate()
@@ -252,6 +259,7 @@ def main(argv=None) -> int:
   _addOption(parser, '--progressBar', 'false', 'Show a progress bar for the simulation progress in the terminal', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--realTime', 'false', 'Enable experimental feature for (soft) real-time co-simulation', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--resultFile', "the model name plus '_res.mat'", 'Specify the name of the output result file; an empty name writes no result file')
+  _addOption(parser, '--resultVariables', 'all variables', 'Specify a file with the names of the variables to write to the result file, one per line (.fmu only)', type=Path, metavar='FILE')
   _addOption(parser, '--skipCSVHeader', 'true', 'Skip the CSV delimiter row in the header of .csv result files', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--skipMATHeaderUpdate', 'false', 'Write the number of points in the header of .mat result files only at the end of the simulation. This is faster, but the header says 0 until then, and not all tools can read such a file', action=argparse.BooleanOptionalAction)
   _addOption(parser, '--solver', 'cvode', "Set the solver for model-exchange FMUs (.fmu, mode=me only). 'ida' is the DAE mode of fmi-ls-dae and is selected on its own for an FMU that declares a DAE formulation", choices=['euler', 'cvode', 'ida'])
@@ -278,6 +286,12 @@ def main(argv=None) -> int:
 
   if (args.calibrate is not None or args.calibrationOutput or args.uqFile) and handler is not _runSSP:
     parser.error("--calibrate, --calibrationOutput and --uqFile are only supported for .ssp files")
+
+  if args.resultVariables is not None:
+    if handler is not _runFMU:
+      parser.error("--resultVariables is only supported for .fmu files")
+    if not args.resultVariables.is_file():
+      parser.error(f"File not found: {args.resultVariables}")
 
   # A zero step size makes the solver loop forever or crash, so catch it here with a
   # usage error instead of after the model was already instantiated.

@@ -45,7 +45,6 @@
 #include "Scope.h"
 
 #include <fmi4c.h>
-#include <regex>
 #include <unordered_set>
 #include <cmath>
 #include <iostream>
@@ -1918,58 +1917,9 @@ oms_status_enu_t oms::ComponentFMUCS::updateSignals(ResultWriter& resultWriter)
   return oms_status_ok;
 }
 
-oms_status_enu_t oms::ComponentFMUCS::addSignalsToResults(const char* regex)
+void oms::ComponentFMUCS::setSignalsInResults(const SignalMatcher& matches, bool enabled)
 {
-  std::regex exp(regex);
-  for (unsigned int i=0; i<allVariables.size(); ++i)
-  {
-    if (exportVariables[i])
-      continue;
-
-    auto const &var = allVariables[i];
-
-    // check for exportName, to be used in result file to map the variable to the correct signal in ssp
-    std::string name;
-    if (!exportName.empty())
-      name = std::string(ComRef(exportName) + var.getCref());
-    else
-      name = std::string(getFullCref() + var.getCref());
-
-    if(regex_match(name, exp))
-    {
-      //logInfo("added \"" + std::string(getFullCref() + var.getCref()) + "\" to results");
-      exportVariables[i] = true;
-    }
-  }
-
-  return oms_status_ok;
-}
-
-oms_status_enu_t oms::ComponentFMUCS::removeSignalsFromResults(const char* regex)
-{
-  std::regex exp(regex);
-  for (unsigned int i=0; i<allVariables.size(); ++i)
-  {
-    if (!exportVariables[i])
-      continue;
-
-    auto const &var = allVariables[i];
-
-    // check for exportName, to be used in result file to map the variable to the correct signal in ssp
-    std::string name;
-    if (!exportName.empty())
-      name = std::string(ComRef(exportName) + var.getCref());
-    else
-      name = std::string(getFullCref() + var.getCref());
-
-    if(regex_match(name, exp))
-    {
-      //logInfo("removed \"" + std::string(getFullCref() + var.getCref()) + "\" from results");
-      exportVariables[i] = false;
-    }
-  }
-
-  return oms_status_ok;
+  setVariablesInResults(matches, enabled, allVariables, exportName, exportVariables);
 }
 
 oms_status_enu_t oms::ComponentFMUCS::saveState()

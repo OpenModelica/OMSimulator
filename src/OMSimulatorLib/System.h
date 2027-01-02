@@ -175,8 +175,7 @@ namespace oms
 
     bool isTopLevelSystem() const {return (parentSystem == NULL);}
 
-    oms_status_enu_t addSignalsToResults(const char* regex);
-    oms_status_enu_t removeSignalsFromResults(const char* regex);
+    void setSignalsInResults(const SignalMatcher& matches, bool enabled);
 
     void getTolerance(double* relativeTolerance) const {if (relativeTolerance) *relativeTolerance=this->relativeTolerance;}
     void getStepSize(double* initialStepSize, double* minimumStepSize, double* maximumStepSize) const {if (initialStepSize) *initialStepSize=this->initialStepSize; if (minimumStepSize) *minimumStepSize=this->minimumStepSize; if (maximumStepSize) *maximumStepSize=this->maximumStepSize;}
