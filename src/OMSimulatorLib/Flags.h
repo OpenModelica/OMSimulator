@@ -72,6 +72,7 @@ namespace oms
     static bool ProgressBar() { return GetInstance().FlagProgressBar.value == "true"; }
     static bool RealTime() { return GetInstance().FlagRealTime.value == "true"; }
     static bool SkipCSVHeader() { return GetInstance().FlagSkipCSVHeader.value == "true"; }
+    static bool SkipMATHeaderUpdate() { return GetInstance().FlagSkipMATHeaderUpdate.value == "true"; }
     static bool SolverStats() { return GetInstance().FlagSolverStats.value == "true"; }
     static bool StripRoot() { return GetInstance().FlagStripRoot.value == "true"; }
     static bool SuppressPath() { return GetInstance().FlagSuppressPath.value == "true"; }
@@ -155,6 +156,7 @@ namespace oms
     Flag FlagRealTime{"--realTime", "", "", "false", "Enable experimental feature for (soft) real-time co-simulation", re_bool, nullptr, false, false, false};
     Flag FlagResultFile{"--resultFile", "-r", "", "<default>", "Specify the name of the output result file", re_default, nullptr, false, false, false};
     Flag FlagSkipCSVHeader{"--skipCSVHeader", "", "", "true", "Skip exporting the CSV delimiter in the header", re_bool, nullptr, false, false, false};
+    Flag FlagSkipMATHeaderUpdate{"--skipMATHeaderUpdate", "", "", "false", "Write the number of points in the header of .mat result files only at the end of the simulation; it is 0 until then", re_bool, nullptr, false, false, false};
     Flag FlagSolver{"--solver", "", "", "cvode", "Specify the integration method (euler, cvode)", re_solver, nullptr, false, false, false};
     Flag FlagSolverStats{"--solverStats", "", "", "false", "Add solver stats to the result file, e.g., step size; not supported for all solvers", re_bool, nullptr, false, false, false};
     Flag FlagStartTime{"--startTime", "-s", "", "0", "Specify the start time", re_double, nullptr, false, false, false};
@@ -171,7 +173,7 @@ namespace oms
     Flag FlagZeroNominal{"--zeroNominal", "", "", "false", "Accept FMUs with invalid nominal values and replace the invalid nominal values with 1.0", re_bool, nullptr, false, false, false};
 
   private:
-    std::array<Flag *, 44> flags = {
+    std::array<Flag *, 45> flags = {
         &FlagFilename,
         &FlagAddParametersToCSV,
         &FlagAlgLoopSolver,
@@ -202,6 +204,7 @@ namespace oms
         &FlagRealTime,
         &FlagResultFile,
         &FlagSkipCSVHeader,
+        &FlagSkipMATHeaderUpdate,
         &FlagSolver,
         &FlagSolverStats,
         &FlagStartTime,

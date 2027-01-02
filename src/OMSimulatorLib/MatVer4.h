@@ -68,7 +68,7 @@ typedef struct MatVer4Matrix
 size_t sizeofMatVer4Type(MatVer4Type_t type);
 
 void writeMatVer4Matrix(FILE* file, const char* name, size_t rows, size_t cols, const void* matrixData, MatVer4Type_t type);
-void appendMatVer4Matrix(FILE* file, long position, const char* name, size_t rows, size_t cols, const void* matrixData, MatVer4Type_t type);
+void setMatVer4Cols(FILE* file, long position, size_t cols);
 
 MatVer4Matrix* readMatVer4Matrix(FILE* file);
 void freeMatVer4Matrix(MatVer4Matrix** matrix);

@@ -58,6 +58,8 @@ namespace oms
   private:
     FILE *pFile;
     long pos_data_2;
+    size_t nPoints;
+    bool skipHeaderUpdate; ///< write the number of points only when the file is closed
   };
 }
 
